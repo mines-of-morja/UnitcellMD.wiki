@@ -2,8 +2,9 @@
 
 A fixed-charge force field cannot respond to its electrostatic environment. In the carbonate
 electrolytes the fixed-charge models give a liquid that is too viscous and conducts too little; the
-evidence so far places the error in the linear carbonates, in the combination of Lennard-Jones
-parameters and charges ([Science programme](Science-Programme#where-the-models-stand)). Iteration 2
+evidence so far places the error in the linear carbonates, and their pair energies, checked against
+quantum chemistry, do not explain it. That points to many-body effects, which the polarizable model
+tests, and to the liquid's structure ([Science programme](Science-Programme#where-the-models-stand)). Iteration 2
 of the project adds **explicit electronic polarization**, which brings its own charges and scaled
 Lennard-Jones well depths, through Drude oscillators in the functional form of
 OPLS&Pol (C. Wang, Q. Wu, *npj Comput. Mater.* 12, 248 (2026), Supplementary Note 2, Eqs. 8–24),

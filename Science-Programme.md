@@ -134,8 +134,10 @@ bound of 2.2 ± 0.1 from dielectric spectroscopy.
   diffusion of EMC and DMC substantially.
 - **Pair energies against QM.** Over 12 EMC–EMC contact pairs taken from M1's liquid,
   $`\sum E_\mathrm{M1}/\sum E_\mathrm{SAPT2+/aDZ}`$ = 1.154 ± 0.052: M1 overbinds the pairs by
-  7–15 % (SAPT2+/aDZ itself underbinds by up to about 8 %), against 31–35 % in ΔH_vap. DMC and EC
-  pairs (EC as the control) are next.
+  7–15 % (SAPT2+/aDZ itself underbinds by up to about 8 %), against 31–35 % in ΔH_vap. The DMC–DMC
+  and EC–EC pairs (set B, 12 pairs each, EC as the control) agree within the band fixed before the
+  run: 1.188 ± 0.099 (DMC) and 0.803 ± 0.120 (M1's Caleman EC). Pair energies therefore do not
+  explain the excess cohesion; many-body effects and the liquid's structure are the next suspects.
 - **Torsions.** M1 misses the QM conformer energy gaps of EMC and DMC by 6–16 kJ/mol, mostly in the
   C–O–C–O term; probably not the cause of the over-cohesion.
 - **Not the cause:** the ion charges (neat EMC, without ions, is already wrong), though they are a
@@ -144,7 +146,8 @@ bound of 2.2 ± 0.1 from dielectric spectroscopy.
 
 ### Next
 
-1. Finish the QM pair checks (DMC, EC) and update the list of suspects.
+1. Many-body effects and structure, now that the pair energies are ruled out as the explanation;
+   R1 on neat EMC and DMC is part of that test.
 2. The polarizable model: R0 (OPLS&Pol as published) through its reproduction gate, then R1
    (charges, polarizabilities and Li⁺ pair terms from our QM), run on neat EMC and DMC before the
    electrolyte.

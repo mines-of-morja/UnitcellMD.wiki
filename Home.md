@@ -76,8 +76,9 @@ All repositories are public and licensed under Apache-2.0.
 - **Science:** the fixed-charge control model M1 gets the density of the Gruber electrolyte right
   to 0.1 %. Its viscosity is 2.5× too high and its conductivity half the measured value at 25 °C,
   and neat EMC is already too cohesive. An independent OpenMM run rules out the engine as the
-  cause. Against SAPT2+ quantum chemistry, M1 overbinds EMC–EMC contact pairs by 7–15 %. The
-  polarizable model (stages R0 → R1) and the DMC and EC pair checks are under way
+  cause. Against SAPT2+ quantum chemistry, M1 overbinds EMC–EMC contact pairs by 7–15 %, while its
+  DMC–DMC and EC–EC pairs agree within the band, so pair energies do not explain the excess
+  cohesion. Many-body effects and structure are next, with the polarizable model (stages R0 → R1)
   ([Science programme](Science-Programme#where-the-models-stand)).
 
 Live progress is in [`docs/STATUS.md`](https://github.com/mines-of-morja/UnitcellMD/blob/main/docs/STATUS.md)
