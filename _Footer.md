@@ -1,0 +1,1 @@
+UnitcellMD · Apache-2.0 · [repositories](https://github.com/mines-of-morja) · This wiki summarizes the repositories as of 2026-12-23; the spec, the source code and [`docs/STATUS.md`](https://github.com/mines-of-morja/UnitcellMD/blob/main/docs/STATUS.md) are authoritative.
