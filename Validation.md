@@ -32,7 +32,7 @@ need no OpenMM.
 | 1b | 3-particle harmonic system | the predecessor code's integrator | NumPy transcription of NeNePo `VV_8_12.py`, atomic units, 1000 steps | agrees to 10⁻¹⁰ relative |
 | 2 | liquid argon, 864 atoms (Rahman 1964) | LJ, PBC, neighbour list, CSVR, pressure, diffusion, drift | OpenMM, identical set-up; Rahman's D | pass (table below) |
 | 3 | NaCl crystal | Ewald, PME, virial | Madelung constant 1.747565 | Ewald: 1.747564594633, 8.9 × 10⁻¹⁶ relative (criterion 10⁻⁸); PME (oracle): within 2 × 10⁻⁶ |
-| 4 | water: SPC/Fw (flexible), SPC/E (rigid) | bonded terms, PME, RATTLE, NHC, barostat | SPC/Fw: Wu 2006; CPU against GPU (OpenMM) | SPC/Fw: structure, dipole, ΔH_vap, ε and D agree with Wu 2006, density −0.47 % (unexplained); the CPU–GPU density difference is the barostats' pressure definitions ([Time step and temperature](Time-Step-and-Temperature#the-barostat-sees-it-too)). SPC/E: open |
+| 4 | water: SPC/Fw (flexible), SPC/E (rigid) | bonded terms, PME, RATTLE, NHC, barostat | SPC/Fw: CPU against GPU (OpenMM), three seeds; Wu 2006 | SPC/Fw: pass, judged against the barostats' pressure definitions ([Time step and temperature](Time-Step-and-Temperature#the-barostat-sees-it-too); E2.7 decision 4); against Wu 2006, structure, dipole, ΔH_vap, ε and D agree, density −0.47 % (unexplained). SPC/E: open |
 | 5 | single EC, EMC, PF₆⁻ molecules | each bonded form, exclusions, 1-4 scaling | OpenMM, per term | 10⁻⁸ relative per term |
 | 6 | 1 M LiPF₆ in EC:EMC 3:7, 7036 atoms | full electrolyte, PME, threads, restart | OpenMM with matched PME | energies to 1.6 × 10⁻¹³ (table below) |
 | 7 | argon via ASE Lennard-Jones over the socket | external transport, units on the wire | in-process LJ | forces to 4 × 10⁻¹³; trajectories agree |
