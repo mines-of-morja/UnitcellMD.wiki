@@ -49,13 +49,14 @@ is velocity Verlet (Swope et al. 1982; Tuckerman, Berne, Martyna 1992):
 \end{aligned}
 ```
 
-It is time-reversible, symplectic and second-order accurate. Because it is symplectic, it exactly
-conserves a nearby **shadow Hamiltonian** $`\tilde H=H+\mathcal O(\Delta t^2)`$. The error of $`K+U`$
-therefore oscillates with bounded amplitude instead of accumulating. For a harmonic oscillator of
-angular frequency $`\omega`$ started at $`q=0`$ the relative amplitude is
+It is time-reversible, symplectic and second-order accurate. Because it is symplectic, it
+conserves a nearby **shadow Hamiltonian** $`\tilde H=H+\mathcal O(\Delta t^2)`$ up to exponentially
+small terms (exactly for a harmonic system). The error of $`K+U`$ therefore oscillates with bounded
+amplitude instead of accumulating. For a harmonic oscillator of angular frequency $`\omega`$ started
+at $`q=0`$ the relative amplitude is
 
 ```math
-\frac{\max\lvert E-E_0\rvert}{E_0}=\frac{(\omega\Delta t)^2}{4},
+\frac{\max\lvert E-E_0\rvert}{E_0}=\frac{(\omega\Delta t)^2/4}{1-(\omega\Delta t)^2/4}\approx\frac{(\omega\Delta t)^2}{4},
 ```
 
 and halving $`\Delta t`$ reduces it by a factor of 4. Both are acceptance tests of the engine
@@ -91,20 +92,24 @@ As schemes, in fractions of $`\Delta t`$:
 | velocity Verlet (NVE) | B(½) A(1) F B(½) |
 | CSVR thermostat (Bussi 2007) | O(½) B(½) A(1) F B(½) O(½) |
 | Langevin BAOAB (Leimkuhler–Matthews) | B(½) A(½) O(1) A(½) F B(½) |
-| Nosé–Hoover chains (Martyna–Klein–Tuckerman) | N(½) B(½) A(1) F B(½) N(½) |
-| + RATTLE constraints | S after every A, R after the last velocity change |
+| Nosé–Hoover chains (Martyna–Klein–Tuckerman) | O(½) B(½) A(1) F B(½) O(½), O = chain update (PLAN.md calls it N) |
+| + RATTLE constraints | S after every A; R after O in BAOAB and after the last velocity change |
 | + C-rescale barostat (Bernetti–Bussi 2020) | P every $`n_P`$ steps, between the last drift and F |
 
 - The barostat acts between the last drift and the force evaluation, so the forces always belong
   to the scaled configuration.
 - **COM** removes the centre-of-mass velocity every `remove_com_every` steps:
-  $`\mathbf v_i\leftarrow\mathbf v_i-\sum_jm_j\mathbf v_j/M`$. The kinetic energy removed is not
-  booked in the conserved quantity.
+  $`\mathbf v_i\leftarrow\mathbf v_i-\sum_jm_j\mathbf v_j/M`$, with $`M`$ the total mass. The
+  kinetic energy removed is not booked in the conserved quantity.
 - **The step is atomic.** New positions, velocities, forces and cell are built in spare buffers
   and committed only after the whole step succeeded. On a provider error, the last completed state
   is written to an emergency checkpoint and the run stops.
 - All reported velocities are **on-step** velocities $`\mathbf v(t_n)`$, at the same time as the
   positions.
+- The GPU backend runs the same splittings as OpenMM `CustomIntegrator`s (CSVR is refused; Drude
+  packages use OpenMM's `DrudeNoseHooverIntegrator`). OpenMM's Monte Carlo barostat and its COM
+  removal act at the start of the step
+  ([Thermostats and barostats](Thermostats-and-Barostats#monte-carlo-barostat-gpu-backend)).
 
 ## Degrees of freedom
 
@@ -135,6 +140,10 @@ from a seeded stream. The start velocities are then prepared in this order:
 4. with constraints, the velocity along every constraint is removed (R);
 5. with `[velocities]` and step 3 or 4, they are scaled again.
 
+The temperature reported at step 0 is then the requested $`T`$, except for Langevin dynamics: its
+run counts the centre of mass (without periodic COM removal) and the rotation (with
+`remove_angular`), 3 degrees of freedom each, that the start removed.
+
 Rotation removal (non-periodic systems only), with $`\mathbf d_i=\mathbf r_i-\mathbf R`$:
 
 ```math
@@ -158,12 +167,12 @@ All bonds of the OPLS-AA electrolyte models are flexible, including X–H bonds.
 them at **1 fs** (ADR 0017), the benchmark's step, after measuring the effect against 0.5 fs
 (three seeds each):
 
-| Quantity | 0.5 fs − 1 fs |
+| Quantity | Measured |
 |---|---|
-| density, 1 M box, 20 °C | +0.227 ± 0.039 % |
-| density, neat EMC, 25 °C | +0.308 ± 0.030 % |
+| density, 1 M box, 20 °C: ρ(0.5 fs) − ρ(1 fs) | +0.227 ± 0.039 % |
+| density, neat EMC, 25 °C: ρ(0.5 fs) − ρ(1 fs) | +0.308 ± 0.030 % |
 | configurational − kinetic temperature | +3.7 ± 0.5 K at 1 fs, +1.7 ± 0.9 K at 0.5 fs |
-| self-diffusion | 6–13 % lower at 0.5 fs |
+| self-diffusion at 0.5 fs against 1 fs | 6–13 % lower |
 
 The origin of this band, and the thermostat protocols that remove its temperature part, are on
 [Time step and temperature](Time-Step-and-Temperature). RATTLE constraints on X–H bonds exist

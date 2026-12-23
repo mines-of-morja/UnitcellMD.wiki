@@ -53,20 +53,21 @@ editing `run.toml` only), **M4** "paper".
 
 **Ask the author before:** changing a tagged spec; choosing a physical parameter (every parameter
 must cite a source, never invent one); adding a dependency that needs system packages or sudo, or a
-heavy Python dependency; deviating from an acceptance criterion or the phase order; removing
-behaviour that came from the thesis code.
+heavy Python dependency; deviating from an acceptance criterion or the phase order; removing or
+changing behaviour that came from the thesis code.
 
 **Delegated decisions.** The author sometimes delegates open questions to an agent ("pick the best
-solution and continue"). Each such decision is logged (`docs/decisions/delegated-*.md`) with its
+solutions and continue", ADR 0015). Each such decision is logged (`docs/decisions/delegated-*.md`) with its
 reason and what would change it, and stays open to the author's overrule.
 
 ## Conventions
 
-**Rust (`ucmd-engine`, `ucmd-ff`):** stable toolchain via rustup, edition 2024;
+**Rust (`ucmd-engine`, `ucmd-ff`):** stable toolchain via rustup, pinned in each repository's
+`rust-toolchain.toml`, edition 2024;
 `cargo fmt`, `cargo clippy --all-targets -- -D warnings`, `cargo test`; `thiserror` in libraries,
 `anyhow` only in the CLI; no `unwrap`/`expect` in library code outside tests; `unsafe_code = "deny"`;
 every public item documents its units; physics in f64; benchmarks with criterion; slow validation
-tests are `#[ignore]` and run explicitly.
+tests are `#[ignore]` and run explicitly. `ucmd-ff` has no dependencies at all, by design.
 
 **Python (builder, analysis, validator, bridge, tools):** Python ≥ 3.12; one virtual environment per
 repository; ruff (lint and format), pytest, type hints on the public API; NumPy float64 arrays in spec
@@ -129,7 +130,7 @@ papers, large binary outputs or absolute paths from the author's machine are com
 | 0026 | Drude polarization in the spec (0.2.0) |
 | 0027 | Ab initio first: all model parameters from quantum chemistry, experiment only as held-out validation |
 | 0028 | Barostats and Drude particles (spec 0.2.1) |
-| 0029 | Drude conformance energy in double precision |
+| 0029 | Drude packages: the start-up energy is checked in double precision (draft, not proposed; the number is provisional) |
 
 There is no 0021. The full texts, with status and review history, are in
 [`docs/decisions/`](https://github.com/mines-of-morja/UnitcellMD/tree/main/docs/decisions).

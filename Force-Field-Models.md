@@ -19,7 +19,9 @@ and the strategy that decides what comes next. The functional forms are on
 - **One convention set per package.** The builder refuses to mix sources whose combination rules
   or 1-4 scales differ.
 - **Physics the spec cannot express goes through the force pipe** (an external provider) until a
-  spec extension exists. This is how Drude polarization was prototyped before spec 0.2.0.
+  spec extension exists. ADR 0008 names Drude polarization as such a case; in the event it was
+  prototyped in standalone OpenMM scripts (`tools/ffcheck`, `tools/abinitio`) and then written into
+  spec 0.2.0.
 
 Built-in sources: `library` (curated, cited data sets matched by graph isomorphism),
 `gromacs-top` (GROMACS `.top`/`.itp` import, e.g. from LigParGen, ATB, ACPYPE, OpenFF Interchange,
@@ -63,7 +65,9 @@ stays LigParGen. Costs: ΔH_vap of neat EC +5.6 % (M0: +1.7 %), the 1 M density 
 Landesfeind fit (M0: +0.2 %); κ unchanged within the precision.
 
 M1 is now **frozen as the control arm**: every new model is compared with it on identical systems,
-so that the effect of a change is measured, not assumed.
+so that the effect of a change is measured, not assumed. One caveat: the polarizable stages R0 and R1
+build EC on the LigParGen bonded terms and LJ, M1 on Caleman's, so for EC the difference is not
+polarization alone, and every comparison table says so.
 
 ## Pair overrides (ADR 0015)
 
@@ -95,7 +99,9 @@ ledger. Mixtures follow the volume-fraction Lorentz–Lorenz rule (linear $`n^2`
 ```
 
 A supercooled solvent (EC below 36 °C) is extrapolated from a liquid value with a named slope.
-Result: $`\zeta_\mathrm{ECC}`$ = 0.721 for EC:EMC 3:7 (w:w) and EC:DMC:EMC 30:35:35 (vol %).
+Result: $`\zeta_\mathrm{ECC}`$ = 0.721 at 25 °C for EC:EMC 3:7 (w:w) and EC:DMC:EMC 30:35:35 (vol %).
+The ADR fixes the method, not the ζ of any run. No run is planned with 0.721: the ζ_ECC trial (M3)
+was dropped in favour of the polarizable model, and M1 keeps 0.75 as the control.
 
 **ADR 0025 (QM).** The same formula with $`n`$ from QM molecular polarizabilities $`\alpha_s`$
 (M06-2X/aug-cc-pVTZ, finite field, static, mean over 10 liquid snapshots) and the Lorentz–Lorenz
@@ -105,8 +111,9 @@ local field,
 \frac{n^2-1}{n^2+2}=\frac{4\pi}{3}\sum_sN_s\,\alpha_s ,
 ```
 
-with $`N_s`$ the number densities. It is a **reported number only**: it sets no charge in any run,
-and ζ is never moved toward κ whatever the difference.
+with $`N_s`$ the number densities (ledger densities of the pure solvents). It is a **reported number
+only** (accepted 2026-12-22 under the author's delegation): it sets no charge in any run, and ζ is
+never moved toward κ whatever the difference.
 
 The polarizable model drops ζ: ions carry ±1 e and polarization is explicit. If κ came out right
 only with a scaled charge, the polarizable iteration would have failed at that point, and that would
@@ -124,8 +131,8 @@ fixed before the runs.
   of R1; never electrolyte κ, η or t₊.
 - **Allowed inputs that are not our QM:** physical constants, the state point (including a
   composition fixed from a measured density), the QM method, and functional forms with their
-  published form constants adopted unchanged (Drude spring, Thole a, Tang–Toennies b and c, Drude
-  mass).
+  published form constants adopted unchanged (Drude spring, Thole a, Tang–Toennies b and c, the
+  constants c₀ and c₁ of the $`K_\mathrm{LJ}`$ formula, OPLS&Pol SI Eq. 14, Drude mass).
 - **One QM level per quantity,** named and fixed in advance; Psi4 is pinned at 1.9.1 in Docker.
 - **The label "ab initio"** is reserved for a model whose every parameter is QM (stage R2). Stage R1
   is "QM-recalibrated, mixed origin".
@@ -149,32 +156,40 @@ OPLS&Pol form, with ions at ±1, and recalibrates in three stages, each a builde
 
 | Stage | What | Where the numbers come from |
 |---|---|---|
-| **R0** published | OPLS&Pol as printed | Wang & Wu 2026, SI Tables 7–10 (transcribed and checked); OPLS-AA bonded and LJ from our packages; Li⁺ after Dang; PF₆⁻ CL&P. Gate: reproduce their neat densities and diffusion coefficients |
+| **R0** published | OPLS&Pol as printed | Wang & Wu 2026: q′, α and $`K_\mathrm{LJ}`$ from SI Tables 7–10, LJ from SI Fig. 2 (transcribed and checked; Li⁺ LJ after Dang; for EC, EMC, DMC and PF₆⁻ equal to our base set's LJ); bonded terms of our base set `opls-aa-carbonates` (PF₆⁻ from CL&P). Gate: reproduce their neat densities and diffusion coefficients |
 | **R1** recalibrated | the same workflow from our own QM | Psi4: RESP charges, atomic α, $`K_\mathrm{LJ}`$ from their Eq. 14 with our descriptors, Li⁺–X pair terms fitted to our Li⁺ binding curves; VC and PC added |
 | **R2** QM-derived | dispersion and repulsion from SAPT components | about a CPU-year at the passing QM level; the destination |
 
-**QM levels in use** (`tools/qm`, `tools/ffcheck`): Li⁺ binding curves at DF-MP2/aug-cc-pVTZ, which
+State on 2026-12-22: R0 is built and its neat-liquid runs (C0) are queued behind their gate jobs. R1's
+QM is almost complete; its parameter file and the author's review are still missing. R2 is a design.
+
+**QM levels in use** (`tools/qm`, `tools/ffcheck`): Li⁺ binding energies at DF-MP2/aug-cc-pVTZ, which
 reproduce Olguin et al.'s MP2/aug-cc-pVTZ values to 0.35 kcal/mol (EC) and lie within 0.6 kcal/mol
-of their G4 values; dimer interaction energies by SAPT (SAPT2+(3)δMP2/aug-cc-pVTZ is the level that
+of their G4 values; the Li⁺ binding curves for R1 at MP2/CBS with the Li⁺ core correlated, plus a
+CCSD(T)/aug-cc-pVDZ correction at three points (`li_scan.py`; level `cbs-cv` at the minimum);
+dimer interaction energies by SAPT (SAPT2+(3)δMP2/aug-cc-pVTZ is the level that
 passed the accuracy gate, hours per dimer point; SAPT2+/aug-cc-pVDZ for screening);
 polarizabilities at M06-2X/aug-cc-pVTZ by finite field.
 
-**The measurable set** against which the model is judged (bands proposed in the plan, fixed by the
-author before production):
+**The measurable set** against which the model is judged (bands confirmed by the author on 2026-12-09,
+before any production run; for T4 and T5 the reference values themselves spread by about the band
+width):
 
 | # | Quantity | Reference | Band |
 |---|---|---|---|
 | T1 | density ρ | Landesfeind 2019 fit | ±1 % |
-| T2 | viscosity η | Logan 2018, Landesfeind 2019 | ±20 % |
+| T2 | viscosity η | Logan 2018 (Landesfeind 2019 measured none) | ±20 % |
 | T3 | conductivity κ (full Onsager, ions at ±1) | Landesfeind 2019 Eq. 15 | ±15 % |
-| T4 | transference number t₊ (solvent frame) | Landesfeind 2019 Eq. 20 | ±0.1 |
-| T5 | thermodynamic factor | Landesfeind 2019 | ±25 % |
-| T6 | self-diffusion D₊, D₋, solvents | Landesfeind 2019; OPLS&Pol SI | ±20 % |
+| T4 | transference number t₊ (solvent frame) | Landesfeind 2019, measured 0.16 at 1 M, 20 °C | ±0.1 |
+| T5 | thermodynamic factor | Landesfeind 2019 Eq. 21 | ±25 % |
+| T6 | self-diffusion D₊, D₋, solvents | literature ledger, neat EC and DMC only; no D₊, D₋ for this electrolyte yet | ±20 % |
 | T7 | neat solvents: ρ(T), ΔH_vap, η | literature ledger | ρ ±1 %, ΔH_vap ±1 kJ/mol, η ±20 % |
 | T8 | static dielectric constant of the neat solvents | literature ledger | ±15 % |
 
 Order: neat solvents first, then 1 M at 20 °C, then t₊, then concentration and temperature, then the
-TDF. Each step only after the previous one is reported.
+TDF. Each step only after the previous one is reported. Since 2026-12-21 every variant also passes
+cheap gates first: molecules and pairs against QM, then neat ρ and ΔH_vap, then neat η, and only then
+an electrolyte point ([`forcefield-iteration.md`](https://github.com/mines-of-morja/UnitcellMD/blob/main/docs/design/forcefield-iteration.md) §4).
 
 ## What QM can and cannot check
 
@@ -183,12 +198,15 @@ TDF. Each step only after the previous one is reported.
 | solvent charges | yes | new, from QM |
 | polarizabilities | the molecular total yes; the split over atoms depends on the scheme | new, from QM |
 | Li⁺–O(carbonyl), Li⁺–F pair terms | yes (curves complete for EC, DMC, EMC, VC, PF₆⁻) | fitted to QM |
+| PF₆⁻ charges | yes | new, from QM |
 | torsions, 1-4 terms | yes, but only conformer minima exist so far | unchanged from M1 (and they miss the QM conformer gaps by 6–16 kJ/mol) |
 | bonds, angles | yes | unchanged from M1 |
 | solvent–solvent LJ | partly: pair energies omit many-body effects, and 12-6 is a coarse form | almost unchanged (EMC × 0.976, DMC × 0.964) |
 | PF₆⁻ LJ | partly | almost unchanged |
 
-Only the last two may ever need experiment, and then only under the declared-calibration rule.
+Only the last two may ever need experiment. For the solvent LJ the declared-calibration rule above
+applies; the PF₆⁻ LJ is not covered by it (it names neat solvents only) and would need a new
+decision.
 **Viscosity, conductivity and t₊ are never fitted.** They are the test; fitting them would stop a
 match from showing that the model is right. The current diagnosis of the fixed-charge model is on
 [Science programme](Science-Programme#where-the-models-stand).

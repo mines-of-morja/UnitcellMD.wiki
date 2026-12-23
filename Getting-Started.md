@@ -7,7 +7,8 @@ step-by-step version with the expected output of every command is in
 ## Requirements
 
 - git, a stable Rust toolchain ([rustup](https://rustup.rs); edition 2024, MSRV 1.85), cmake and
-  a C compiler (for the bundled static HDF5);
+  a C compiler (for the bundled static HDF5). The engine pins its compiler in
+  `rust-toolchain.toml` (1.100.0); rustup installs it on the first build;
 - Python ≥ 3.12, with `venv`;
 - no sudo, no GPU, no external MD program. Packmol comes as a PyPI wheel with the builder.
 
@@ -164,10 +165,13 @@ coulomb = "pme"
 ewald_tolerance = 1e-5
 ```
 
-The CPU engine runs this box at about 1.25 ns/day on 16 cores. Production uses the OpenMM GPU
+The CPU engine runs this box at about 1.24 ns/day with 16 threads (an 8-core Ryzen 7 2700X).
+Production uses the OpenMM GPU
 backend ([Engine](Engine#the-openmm-backend)).
 
 ## 3. The GUI
+
+From the workspace root (the `UnitcellMD` folder):
 
 ```sh
 cd ucmd-builder
@@ -181,6 +185,9 @@ binary: pick `ucmd-engine/target/release/ucmd`.
 
 ## 4. Analyse the trajectory
 
+From the workspace root. `TRAJ.h5` stands for an H5MD trajectory, for example the one of step 2,
+`../ucmd-engine/examples/electrolyte/out/trajectory.h5` as seen from `ucmd-analysis`:
+
 ```sh
 cd ucmd-analysis
 python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
@@ -190,10 +197,13 @@ python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
 ```
 
 Output is JSON; every number carries a block standard error. Atom groups are written
-`MOLECULE:ELEMENT[:BONDS]`; `EC:O:1` is the singly bonded (carbonyl) oxygen of EC. A 2 ps run is
+`MOLECULE:ELEMENT[:BONDS]`, where `BONDS` is the number of bonds of the atom in the topology;
+`EC:O:1` is the oxygen of EC with one bond, the carbonyl oxygen. A 2 ps run is
 far too short for transport. Lehnert 2025 used 3 replicas of up to 170 ns per state point.
 
 ## 5. Validate files
+
+From the workspace root:
 
 ```sh
 cd spec/validator
@@ -213,7 +223,7 @@ python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
 | ucmd-builder | `python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'`; GUI tests: `'.[dev,gui-test]'` | `.venv/bin/pytest` | `.venv/bin/ruff check .`; `.venv/bin/ruff format --check .` |
 | ucmd-analysis | `python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'` | `.venv/bin/pytest` | `.venv/bin/ruff check .`; `.venv/bin/ruff format --check .` |
 | tools/oracle | `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt` | `.venv/bin/python -m pytest test_oracle.py` | — |
-| tools/study, tools/queue | stdlib only | `ucmd-builder/.venv/bin/pytest tools/study tools/queue` | `ruff check --line-length 100` |
+| tools/study, tools/queue | stdlib only | `ucmd-builder/.venv/bin/pytest tools/study tools/queue` | `ucmd-builder/.venv/bin/ruff check --line-length 100 tools/study tools/queue` |
 
 The physics validations (`ucmd-engine/validation/*/run.sh`) need OpenMM from `tools/oracle` and
 take minutes to hours ([Validation](Validation)).

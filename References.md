@@ -2,7 +2,8 @@
 
 The papers and resources that the methods, models and targets of UnitcellMD are based on, as cited
 in the repositories. Reference values used in comparisons are tracked with their sources in the
-project's literature ledger.
+project's literature ledger,
+[`docs/research/summary/literature.json`](https://github.com/mines-of-morja/UnitcellMD/blob/main/docs/research/summary/literature.json).
 
 ## Targets and experimental data
 
@@ -12,9 +13,12 @@ project's literature ledger.
   doi:10.1149/1945-7111/ae7d5b. The held-out prediction target (LiPF₆ in EC:DMC:EMC + VC).
 - J. Landesfeind, H. A. Gasteiger, *J. Electrochem. Soc.* 166, A3079 (2019). Transport, density and
   thermodynamic factor of LiPF₆ in EC:EMC.
-- E. R. Logan et al., *J. Electrochem. Soc.* 165, A21 (2018). Viscosity and conductivity of
-  carbonate electrolytes.
-- D. M. Ringsby et al., *J. Electrochem. Soc.* 168, 080501 (2021). The set-up Lehnert adapted.
+- E. R. Logan et al., *J. Electrochem. Soc.* 165, A21 (2018), doi:10.1149/2.0271802jes. Viscosity
+  tables of carbonate electrolytes (Tables II–V), the viscosity reference.
+- E. R. Logan, E. M. Tonita, K. L. Gering, J. R. Dahn, *J. Electrochem. Soc.* 165, A3350 (2018).
+  The Advanced Electrolyte Model against measured η and κ; the Logan paper Lehnert cites, with the
+  EC:EMC data as figures only.
+- Ringsby et al., *J. Electrochem. Soc.* 168, 080501 (2021). The set-up Lehnert adapted.
 - A. Rahman, *Phys. Rev.* 136, A405 (1964). Liquid argon; the first validation case.
 
 ## Force fields
@@ -32,8 +36,9 @@ project's literature ledger.
 - G. Lamoureux, B. Roux, *J. Chem. Phys.* 119, 3025 (2003). Drude oscillators in MD.
 - Y. Wu, H. L. Tepper, G. A. Voth, *J. Chem. Phys.* 124, 024503 (2006). SPC/Fw water.
 - H. J. C. Berendsen, J. R. Grigera, T. P. Straatsma, *J. Phys. Chem.* 91, 6269 (1987). SPC/E water.
-- I. V. Leontyev, A. A. Stuchebrukhov (2011); B. J. Kirby, P. Jungwirth (2019). Electronic continuum
-  correction.
+- I. V. Leontyev, A. A. Stuchebrukhov, *Phys. Chem. Chem. Phys.* 13, 2613 (2011),
+  doi:10.1039/c0cp01971b; B. J. Kirby, P. Jungwirth, *J. Phys. Chem. Lett.* 10, 7531 (2019),
+  doi:10.1021/acs.jpclett.9b02652. Electronic continuum correction.
 - Y. Marcus, G. Hefter, *Chem. Rev.* 104, 3405 (2004). Partial molar volumes of ions.
 
 ## Integration, thermostats, barostats, constraints, minimization
@@ -63,22 +68,26 @@ project's literature ledger.
 - J. Newman, N. P. Balsara, *Electrochemical Systems*, 4th ed. Transference frames, partial molar
   volumes, concentrated-solution theory.
 - I.-C. Yeh, G. Hummer, *J. Phys. Chem. B* 108, 15873 (2004). Finite-size correction of diffusion.
-- Gee et al. (2011), Eq. 10; Cheng et al. (2022), Eqs. 12–19; Wang et al. (2026, Part II), Eqs. 17–24.
-  Kirkwood–Buff and structure-factor routes to the thermodynamic factor.
-- A. Kilchert et al., *PCCP* 25, 25965 (2023); Fang et al., *Chem. Sci.* 14, 5332 (2023). Reference
+- Gee et al. (2011, PMC3141341), Eq. 10; Cheng, *J. Chem. Phys.* 157, 121101 (2022), Eqs. 12–19;
+  Wang, Savoj, Ahmed, Cheng, "Chemical potentials from structure factors: II" (2026, preprint
+  arXiv 2608.30060), Eqs. 17–24. Kirkwood–Buff and structure-factor routes to the thermodynamic
+  factor.
+- Kilchert et al., *PCCP* 25, 25965 (2023); Fang et al., *Chem. Sci.* 14, 5332 (2023). Reference
   frames of transference numbers.
 - R. W. Impey, P. A. Madden, I. R. McDonald, *J. Phys. Chem.* 87, 5071 (1983). Residence times.
 - V. Calandrini et al., *Collection SFN* 12, 201 (2011). MSD by FFT.
 
 ## Spectroscopy
 
-- Joll et al. (2024), Eq. 9; Chen et al. (2008), Eq. 1. IR absorption from the charge current, the
-  harmonic approximation.
+- K. Joll, P. Schienbein, K. M. Rosso, J. Blumberger, *Nat. Commun.* 15, 8192 (2024), Eq. 9;
+  W. Chen, M. Sharma, R. Resta, G. Galli, R. Car, *Phys. Rev. B* 77, 245114 (2008), Eq. 1. IR
+  absorption from the charge current, the harmonic approximation.
 - D. A. Long, *The Raman Effect*, Wiley (2002). Isotropic and anisotropic Raman intensities.
 
 ## Formats and software
 
 - P. de Buyl, P. H. Colberg, F. Höfling, *Comput. Phys. Commun.* 185, 1546 (2014). H5MD.
-- OpenMM 8.6 (validation oracle and GPU backend); ASE (i-PI clients); Packmol (packing); RDKit;
+- OpenMM 8.6.1 (validation oracle) and, in the GPU backend's images, OpenMM 8.3 (OpenCL) and 8.5
+  (HIP); ASE (i-PI clients); Packmol (packing); RDKit;
   Psi4 1.9.1 (quantum chemistry, in Docker); rustfft, libm, rayon (engine).
 - The predecessor code: NeNePo_builder, https://github.com/PyProgMo/NeNePo_builder (MIT).

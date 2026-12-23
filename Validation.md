@@ -1,8 +1,9 @@
 # Validation
 
-Evidence over claims. Every physics capability is validated against an independent reference: an
-analytic result, finite differences, OpenMM on the identical system, or a literature value. Each case
-has a `REPORT.md` with the numbers, the commands and the versions used, in
+Evidence over claims. Physics capabilities are validated against an independent reference: an
+analytic result, finite differences, OpenMM on the identical system, or a literature value. (Some, such
+as RATTLE and FIRE, are so far covered by tests rather than a validation case; [Engine](Engine) marks
+them.) The cases record the numbers, the commands and the versions used in `REPORT.md` files, in
 [`ucmd-engine/validation/`](https://github.com/mines-of-morja/ucmd-engine/tree/main/validation) and
 the other repositories' `validation/` folders. Tolerances are never loosened, and failing tests are
 never skipped, to get a green run.
@@ -27,17 +28,17 @@ need no OpenMM.
 
 | # | System | What it checks | Reference | Result |
 |---|---|---|---|---|
-| 1 | 1D/3D harmonic oscillator | velocity Verlet order and shadow energy, reversibility, degrees of freedom | analytic: $`\max\lvert E-E_0\rvert/E_0=(\omega\Delta t)^2/4`$; halving Δt → ¼ | pass; reversibility to 10⁻¹⁰ |
+| 1 | 1D/3D harmonic oscillator | velocity Verlet order and shadow energy, reversibility, degrees of freedom | analytic: $`\max\lvert E-E_0\rvert/E_0\approx(\omega\Delta t)^2/4`$ ([exact form](Integrators#operator-splitting-and-velocity-verlet)); halving Δt → ¼ | pass; reversibility to 10⁻¹⁰ |
 | 1b | 3-particle harmonic system | the predecessor code's integrator | NumPy transcription of NeNePo `VV_8_12.py`, atomic units, 1000 steps | agrees to 10⁻¹⁰ relative |
 | 2 | liquid argon, 864 atoms (Rahman 1964) | LJ, PBC, neighbour list, CSVR, pressure, diffusion, drift | OpenMM, identical set-up; Rahman's D | pass (table below) |
-| 3 | NaCl crystal | Ewald, PME, virial | Madelung constant 1.747565 | to 10⁻⁸ |
-| 4 | water: SPC/Fw (flexible), SPC/E (rigid) | bonded terms, PME, RATTLE, NHC, barostat | OpenMM | pass, judged against the barostats' pressure definitions ([Time step and temperature](Time-Step-and-Temperature#the-barostat-sees-it-too)) |
+| 3 | NaCl crystal | Ewald, PME, virial | Madelung constant 1.747565 | Ewald: 1.747564594633, 8.9 × 10⁻¹⁶ relative (criterion 10⁻⁸); PME (oracle): within 2 × 10⁻⁶ |
+| 4 | water: SPC/Fw (flexible), SPC/E (rigid) | bonded terms, PME, RATTLE, NHC, barostat | SPC/Fw: Wu 2006; CPU against GPU (OpenMM) | SPC/Fw: structure, dipole, ΔH_vap, ε and D agree with Wu 2006, density −0.47 % (unexplained); the CPU–GPU density difference is the barostats' pressure definitions ([Time step and temperature](Time-Step-and-Temperature#the-barostat-sees-it-too)). SPC/E: open |
 | 5 | single EC, EMC, PF₆⁻ molecules | each bonded form, exclusions, 1-4 scaling | OpenMM, per term | 10⁻⁸ relative per term |
 | 6 | 1 M LiPF₆ in EC:EMC 3:7, 7036 atoms | full electrolyte, PME, threads, restart | OpenMM with matched PME | energies to 1.6 × 10⁻¹³ (table below) |
 | 7 | argon via ASE Lennard-Jones over the socket | external transport, units on the wire | in-process LJ | forces to 4 × 10⁻¹³; trajectories agree |
 | 8 | argon NPT | C-rescale barostat | OpenMM Monte Carlo barostat | −0.15 % (1.0 combined SE) |
 | 9 | GPU backend | OpenMM model identity, precision tiers | CPU reference | double passes; mixed admitted statistically |
-| 10 | Drude model | spring, Thole, Tang–Toennies, species scale | finite differences; OpenMM `DrudeForce` | to 10⁻¹² (energy), 10⁻¹³ (forces) |
+| 10 | Drude model | spring, Thole, Tang–Toennies, species scale | finite differences; OpenMM `DrudeForce` | 1.1 × 10⁻¹² (energy; 2 × 10⁻⁹ with the dispersion correction), 10⁻¹³ (forces) |
 | 11 | Ag₄ thesis trajectory | QC adapters, provider state | thesis runs | planned (E3.9) |
 
 ## Liquid argon
@@ -82,7 +83,8 @@ double precision; PME α = 2.349531 nm⁻¹, grid 70³, order 5, cutoff 1.4 nm.
 | CPU reference, 16 threads | — | — | ≈ 1 ns/day |
 
 Double passes the start check of ADR 0010. Mixed precision fails the 10⁻⁵ force tolerance, so ADR
-0012 admits it through a statistical comparison with double instead (NPT averages, RDF peak, drift).
+0012 gives it a force tolerance of 2 × 10⁻⁴ at start and admits it through a statistical comparison
+with double (NPT averages, RDF peak, drift).
 The GPU pressure tensor agrees with the engine within 1 bar per component in double precision
 (≤ 0.25 bar with Drude particles). An independent run of neat EMC in plain OpenMM, outside the bridge,
 gives the same self-diffusion as the engine: $`D_\mathrm{OpenMM}/D_\mathrm{ucmd}`$ = 1.018 ± 0.014.
@@ -95,7 +97,7 @@ gives the same self-diffusion as the engine: $`D_\mathrm{OpenMM}/D_\mathrm{ucmd}
 | finite differences: spring / Thole / Tang–Toennies / whole model with PME | forces 1.3 × 10⁻¹³ / 1.7 × 10⁻⁷ / 2.3 × 10⁻⁹ / 2.1 × 10⁻⁸ | 10⁻⁶ |
 | two-particle closed forms (Thole, Tang–Toennies) | pass | 10⁻¹³ |
 | energy independent of the Ewald α | pass | 10⁻⁹ |
-| against OpenMM, 1 M box with $`K_\mathrm{LJ}`$, 10 744 particles | energy 1.1 × 10⁻¹² (2 × 10⁻⁹ with dispersion correction), forces 10⁻¹³ | — |
+| against OpenMM, 1 M box with test charges and $`K_\mathrm{LJ}`$, 10 744 particles | energy 1.1 × 10⁻¹² (2 × 10⁻⁹ with dispersion correction), forces 10⁻¹³ | — |
 | barostat rule, ideal polarizable gas | $`\langle V\rangle/V_\mathrm{ideal}`$ = 1.0007 ± 0.0012 | 1 |
 
 ## The theory document checked against the binary

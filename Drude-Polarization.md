@@ -1,9 +1,11 @@
 # Drude polarization
 
 A fixed-charge force field cannot respond to its electrostatic environment. In the carbonate
-electrolytes this shows up as a liquid that is too viscous and conducts too little
-([Science programme](Science-Programme#where-the-models-stand)). Iteration 2 of the project therefore
-adds **explicit electronic polarization** through Drude oscillators, in the functional form of
+electrolytes the fixed-charge models give a liquid that is too viscous and conducts too little; the
+evidence so far places the error in the linear carbonates, in the combination of Lennard-Jones
+parameters and charges ([Science programme](Science-Programme#where-the-models-stand)). Iteration 2
+of the project adds **explicit electronic polarization**, which brings its own charges and scaled
+Lennard-Jones well depths, through Drude oscillators in the functional form of
 OPLS&Pol (C. Wang, Q. Wu, *npj Comput. Mater.* 12, 248 (2026), Supplementary Note 2, Eqs. 8–24),
 which follows Lamoureux & Roux (CHARMM Drude) and Goloviznina et al. (CL&Pol).
 
@@ -87,7 +89,7 @@ Two induced dipoles at short range would polarize each other without limit (the 
 catastrophe"). Thole's smeared-charge screening prevents this:
 
 ```math
-g_{ij}(r)=\begin{cases}S_{ij}(r)&r<r_\mathrm{Thole}\\ w_{ij}&r\ge r_\mathrm{Thole}\end{cases},\qquad
+g_{ij}(r)=\begin{cases}S_{ij}(r)&r\lt r_\mathrm{Thole}\\ w_{ij}&r\ge r_\mathrm{Thole}\end{cases},\qquad
 S_{ij}(r)=1-\Big(1+\frac{s_{ij}r}{2}\Big)e^{-s_{ij}r},\qquad
 s_{ij}=\frac{a_{ij}}{(\alpha_i\alpha_j)^{1/6}},\quad a_{ij}=\frac{a_i+a_j}{2}.
 ```
@@ -123,11 +125,12 @@ the minimum image:
 
 ```math
 k_e\,q_\alpha q_\beta\,\frac{S_{ij}-w_{ij}}{r}\quad\text{(dipole–dipole)},\qquad
-k_e\,w_{ij}\,q\,q\,\frac{f_\mathrm{TT}-1}{r}\quad\text{(damped permanent–dipole)}.
+k_e\,w_{ij}\,q'\,q_\beta\,\frac{f_\mathrm{TT}-1}{r}\quad\text{(damped permanent–dipole)}.
 ```
 
-Both decay exponentially: with OPLS&Pol's parameters $`(S-1)`$ is below 4 × 10⁻¹¹ at 1.2 nm and
-$`(f_\mathrm{TT}-1)`$ below 2 × 10⁻¹⁸, so the cutoff costs nothing measurable. The engine evaluates
+Both decay exponentially: with OPLS&Pol's parameters $`(1-S)`$ is at most 1.2 × 10⁻⁹ at 1.2 nm
+(two PF₆⁻ phosphorus atoms, α = 2.46 Å³, so $`s`$ = 19.3 nm⁻¹) and $`(1-f_\mathrm{TT})`$ below
+2 × 10⁻¹⁸, so the cutoff costs nothing measurable. The engine evaluates
 $`S-w`$ and $`f-1`$ without subtracting nearly equal numbers.
 
 A Drude particle inherits the exclusions of its atom: its Coulomb interactions with another atom's
@@ -147,8 +150,8 @@ out of the dispersion:
 
 for **every** LJ pair, including intramolecular ones (their pair is $`(A,A)`$; 1-4 pairs are then
 also scaled by `scale_14_lj`), and in the tail correction. Unlisted pairs have $`K=1`$; OPLS&Pol
-leaves every Li⁺ pair at 1. Examples from OPLS&Pol: EMC 0.976, DMC 0.964, EC 0.452 (its ring is
-stiff). The scale needs no Drude particles, so a fixed-charge package may use it.
+leaves every Li⁺ pair at 1. Examples from OPLS&Pol: EMC–EMC 0.976, DMC–DMC 0.964, EC–EC 0.452
+(its ring is stiff). The scale needs no Drude particles, so a fixed-charge package may use it.
 
 ## OPLS&Pol values
 
@@ -175,8 +178,10 @@ thermostats act on different coordinates:
 The cold relative motion keeps the Drude particles close to the instantaneous minimum of the
 energy, i.e. close to the self-consistent induced dipoles (the adiabatic, Born–Oppenheimer-like
 limit), at the cost of one force evaluation per step. With `nose-hoover-chain` this is OpenMM's
-`DrudeNoseHooverIntegrator`; with `langevin` the dual Langevin scheme. CSVR has no Drude
-counterpart and is refused. Temperatures are defined on
+`DrudeNoseHooverIntegrator`; with `langevin` the dual Langevin scheme, which the OpenMM bridge
+refuses (it runs `nose-hoover-chain`, or NVE without a thermostat). CSVR has no Drude
+counterpart and is refused. Self-consistent (massless, SCF) Drude dynamics are not part of spec 0.2
+(ADR 0026). Temperatures are defined on
 [Pressure and observables](Pressure-and-Observables#observables-with-drude-particles).
 
 **Start state.** Without a checkpoint the Drude particles start **relaxed**: at the minimum of the
@@ -187,7 +192,8 @@ cold Drude thermostat diverged (the 7036-atom box went to NaN at step 22).
 **Hard wall.** `max_distance_nm` optionally reflects a Drude particle that would move farther from
 its core. Every reflection is counted (`drude_wall_events` in the thermo table and the checkpoint).
 A backend that cannot count wall events refuses the option; a wall that acts silently is not
-allowed. OpenMM's silent default wall (0.02 nm) is switched off.
+allowed. The OpenMM bridge cannot count them: it switches OpenMM's silent default wall (0.02 nm)
+off and refuses `max_distance_nm`.
 
 **Outputs are cores-only.** Trajectory positions and velocities are those of the cores, and a
 trajectory force is the sum of the forces on the core and its Drude particle. The Drude state lives
@@ -229,7 +235,9 @@ barostat that scales $`n`$ units gives
 \langle V\rangle=\frac{(n+1)k_BT-\tfrac23\langle U_s\rangle}{P},
 ```
 
-which is the ideal gas $`(N+1)k_BT/P`$ only if the $`n`$ scaled units are the $`N`$ atoms.
+where the spring term enters only if the core–Drude vectors are among the scaled units. This is the
+ideal gas $`(N+1)k_BT/P`$ only if the $`n`$ scaled units are the $`N`$ atoms (or if the oscillators
+were at $`T`$: $`n=2N`$ and $`\langle U_s\rangle=\tfrac32Nk_BT`$).
 
 Check with OpenMM 8.6.1 (64 polarizable atoms, 300 K, 1000 bar): scaling molecules gives
 $`\langle V\rangle/V_\mathrm{ideal}`$ = 1.0007 ± 0.0012; scaling every particle gives
@@ -241,7 +249,7 @@ would change a core–Drude vector refuses NPT with Drude particles.
 
 | Part | Status |
 |---|---|
-| spec 0.2.0/0.2.1 (format, energy, run keys, barostat rule) | approved |
+| spec 0.2.0/0.2.1 (format, energy, run keys, barostat rule) | approved; tagged `spec-v0.2.0`, `spec-v0.2.1` |
 | builder source `opls-pol` (EC, EMC, DMC, Li⁺, PF₆⁻) | tested |
 | CPU engine: energies, forces, virial (`ucmd singlepoint --positions`) | validated: finite differences ≤ 2 × 10⁻⁷; against OpenMM on 10 744 particles, energy to 1.1 × 10⁻¹² (2 × 10⁻⁹ with the dispersion correction), forces to 10⁻¹³ |
 | GPU dynamics, NVT and NPT, through the OpenMM bridge | experimental; runs in double precision, because mixed precision fails the start check |

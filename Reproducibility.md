@@ -1,8 +1,8 @@
 # Reproducibility
 
-"The same program gives the same results on any hardware, just faster or slower" (the author,
-ADR 0010). Because MD is chaotic, a difference in the last bit grows until two trajectories are
-unrelated after some picoseconds. "The same results" therefore has to be defined per level, and each
+On other hardware, UnitcellMD should "run the same program and get the same results (just running
+faster or slower)" (the author, ADR 0010). Because MD is chaotic, a difference in the last bit grows
+until two trajectories are unrelated after some picoseconds. "The same results" therefore has to be defined per level, and each
 level has a test.
 
 ## Three levels
@@ -20,9 +20,10 @@ machine profile the hardware. Switching hardware never edits a package or a run 
 
 - **Random numbers.** ChaCha8, with one independent stream per purpose (initial velocities,
   thermostat, barostat, backend check), all derived from the run's `seed`. Uniform deviates with 53
-  bits; normal deviates by Marsaglia's polar method; gamma deviates by Marsaglia–Tsang, with
-  $`\chi^2(k)=2\,\Gamma(k/2)`$. Own samplers replace `rand_distr`, whose algorithms may change between
-  versions.
+  bits; normal deviates by Marsaglia's polar method; gamma deviates by Marsaglia–Tsang; a χ²
+  deviate with $`k`$ degrees of freedom is twice a gamma deviate of shape $`k/2`$. Own samplers,
+  built on `libm`, replace `rand_distr`, so that no platform math function enters the random
+  numbers.
 - **Transcendental functions** in physics and sampling come from the pure-Rust `libm`, never from the
   platform's math library, which differs between systems and versions. (`libm` also provides an
   accurate `erfc`, which Rust's standard library lacks.)
@@ -41,8 +42,8 @@ byte-identical to the original run (SHA-256 equal).
 ## Checkpoints and restarts
 
 A checkpoint holds positions, velocities and cell in f64, step and time, the state of every random
-stream, the thermostat chain variables $`(\xi_j,\nu_j)`$, the barostat state and the accumulated
-thermostat and barostat work, the identity hashes of the package and the resolved run
+stream, the Nosé–Hoover chain positions and velocities $`(\xi_j,\nu_j)`$, the barostat state and
+the accumulated thermostat and barostat work, the SHA-256 of the package's `system.json` and of the resolved run
 configuration, and the last step written to every output. A restarted run is bitwise identical to an
 uninterrupted one: running $`2N`$ steps equals running $`N`$, restarting and running $`N`$.
 
@@ -66,7 +67,7 @@ Every output file records:
 
 - tool version and git hash; spec version;
 - the fully resolved configuration (`run_config_toml`) and the `system.json` of the run;
-- the SHA-256 of the system package;
+- the SHA-256 of the package's `system.json`;
 - provider identities, backend, thread count, CPU model;
 - every restart, with its time, engine, hardware and configuration.
 

@@ -18,7 +18,7 @@ The equations are on [Transport theory](Transport-Theory) and
 | `ucmd-analyze diffusion TRAJ.h5 --temperature-K T [--species A,B] [--viscosity-mPa-s η]` | D of neutral species such as pure solvents |
 | `ucmd-analyze onsager-gk TRAJ.h5 --temperature-K T --plateau-ps LO HI --max-lag-ps M` | L_ij, κ, t₊ from velocities (Green–Kubo) next to the Einstein form over the same lags: a check of the analysis |
 | `ucmd-analyze stefan-maxwell TRAJ.h5 --temperature-K T [--merge solvent=EC,EMC]` | the Onsager matrix of all species and the Stefan–Maxwell diffusivities Đ_ij with the frictions 1/Đ_ij |
-| `ucmd-analyze tdf TRAJ.h5 --k-max-per-nm K [--form matrix]` | thermodynamic factor (Newman) of a 1:1 salt from partial structure factors at small k; refuses runs too short for the slowest mode |
+| `ucmd-analyze tdf TRAJ.h5 --k-max-per-nm K [--form matrix]` | thermodynamic factor (Newman) of a 1:1 salt from partial structure factors at small k; refuses blocks shorter than five (default) relaxation times of the slowest mode |
 | `ucmd-analyze viscosity THERMO.tsv --temperature-K T` | Green–Kubo shear viscosity from the pressure-tensor columns, with the running integral |
 | `ucmd-analyze rdf TRAJ.h5 --a Li:Li --b EC:O:1` | g(r), first peak, coordination number |
 | `ucmd-analyze density TRAJ.h5` | density |
@@ -37,23 +37,25 @@ c, η, ρ, σ, with bootstrap errors) and `point` (one campaign state point in o
 - **Output is JSON.** Every number carries a block standard error (`--blocks`, default 5); keys name
   their unit (`D_Li_m2_per_s`, `kappa_S_per_m`) and, for t₊, their frame (`t_plus_COM`,
   `t_plus_SOL`, `t_plus_VOL_A`). A `_meta` block records the inputs: temperature, frame interval,
-  blocks, fit window, external values and their sources.
-- **Atom groups** are `MOLECULE:ELEMENT[:BONDS]`; `EC:O:1` is the singly bonded (carbonyl) oxygen of
-  EC.
+  blocks, fit window and the external values.
+- **Atom groups** are `MOLECULE:ELEMENT[:BONDS]`, where `BONDS` counts bond partners; `EC:O:1` is
+  the oxygen of EC with one bond partner, the carbonyl oxygen.
 - **Contact cutoffs** default to the first minimum of g(r) and are reported.
 - **Temperature.** The analysis uses the physical target temperature $`T_0`$, never a shifted
   thermostat target ([Time step and temperature](Time-Step-and-Temperature)).
-- **Charges.** Conductivity uses formal charges by default; `charges="scaled"` uses the force field's
+- **Charges.** Conductivity uses formal charges by default; `--charges scaled` uses the force field's
   (ζ-scaled) charges.
 - **Neutral species** are refused by `transport` with a pointer to `diffusion`.
-- **External inputs** (η for Yeh–Hummer, ν_e for the VOL frame, a TDF) are recorded with their source,
-  and their error contributions are reported separately.
+- **External inputs** (η for Yeh–Hummer, ν_e for the VOL frame, a TDF) are recorded in `_meta`; their
+  sources are for the caller to record. For t₊ in the VOL frame, the error parts from ν_e and from the
+  ion-volume convention are reported separately from the block error.
 
 ## Validation of the analysis
 
 - synthetic trajectories with known answers (uncorrelated random walkers: L₊₋ → 0 and κ = κ_NE;
-  ballistic and harmonic MSDs; prescribed Stefan–Maxwell diffusivities);
-- RDF and MSD against MDAnalysis's built-ins; units against hand calculations;
+  the FFT MSD against the direct sum, and the ballistic case; prescribed Stefan–Maxwell diffusivities);
+- the RDF of an ideal gas is 1, and coordination numbers count the neighbours; units against hand
+  calculations;
 - Green–Kubo against Einstein for every Onsager coefficient;
 - the reference-frame algebra and the published COM → SOL conversion;
 - the TDF on a binary Lennard-Jones mixture (Cheng 2022; report in

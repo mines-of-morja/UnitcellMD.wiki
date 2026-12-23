@@ -17,7 +17,8 @@ documents are normative.
 
 **Version:** 0.2.1 (git tag `spec-v0.2.1`). 0.1.0 was approved at Gate 0; 0.1.2 added
 pair Lennard-Jones overrides; 0.1.1 and 0.1.3 added the pressure-tensor and molecular-pressure
-columns; 0.2.0 added Drude polarization; 0.2.1 the barostat rule for Drude particles.
+columns; 0.2.0 added Drude polarization and the species ε scale; 0.2.1 the barostat rule for
+Drude particles.
 
 ## System package (`*.ucsys/`)
 
@@ -101,9 +102,10 @@ E_SPECIES_SCALE → E_INDEX → E_ATOM_COUNT → E_CELL → E_PARAMETERS → E_D
 positions (E_ARRAY_MISSING, E_ARRAY_FORMAT, E_NONFINITE) → velocities → E_MOLECULE_SPLIT`
 
 Examples: `E_NET_CHARGE` for a periodic package whose charges do not sum to zero within 10⁻⁶ e;
-`E_MOLECULE_SPLIT` when two bonded atoms are farther apart than half the smallest cell height (the
-molecule is not whole); `E_CELL` for a cell that is not in reduced form. `W_FORMAL_CHARGE` is a
-warning. Each invalid fixture in `spec/fixtures/invalid/` carries the code a reader must report.
+`E_MOLECULE_SPLIT` when two bonded or constrained atoms are farther apart than half the smallest
+perpendicular cell height (the molecule is not whole); `E_CELL` for a cell that is not in reduced
+form. `W_FORMAL_CHARGE` is a warning. Each invalid fixture in `spec/fixtures/invalid/` carries the
+code a reader must report.
 
 ## Run configuration (`run.toml`)
 
@@ -116,8 +118,8 @@ them; absolute paths and `~` are refused (`E_PATH`).
 | `[run]` | `integrator` (`velocity-verlet`, `langevin-baoab`), `timestep_fs`, `steps`, `seed` |
 | `[velocities]` | `generate = "maxwell-boltzmann"`, `temperature_K` |
 | `[momentum]` | `remove_com_every` (steps; 0 = once), `remove_angular` (non-periodic only) |
-| `[thermostat]` | `kind` = `csvr` (`temperature_K`, `tau_ps`), `nose-hoover-chain` (+ `chain_length`, default 3), `langevin` (`friction_per_ps`, only with `langevin-baoab`) |
-| `[barostat]` | `kind = "c-rescale"`, `pressure_bar`, `tau_ps`, `compressibility_per_bar`, `every` (default 10), `coupling` (`isotropic`) |
+| `[thermostat]` | `kind` = `csvr` (`temperature_K`, `tau_ps`), `nose-hoover-chain` (+ `chain_length`, default 3), `langevin` (`temperature_K`, `friction_per_ps`; only with `langevin-baoab`) |
+| `[barostat]` | `kind = "c-rescale"`, `pressure_bar`, `tau_ps`, `compressibility_per_bar`, `every` (default 10), `coupling` (`isotropic`, the default, or `anisotropic`, which the engine refuses as not yet implemented) |
 | `[drude]` | Drude thermostat `temperature_K`, `tau_ps` or `friction_per_ps`; optional hard wall `max_distance_nm`; required exactly for packages with Drude particles |
 | `[[providers]]` | `kind` (registry name), optional `name`; all other keys belong to the provider |
 | `[output]` | `directory`; `[output.trajectory]` (`file`, `every`, `velocities`, `forces`, `precision`); `[output.thermo]` (`file`, `every`, `pressure_tensor`, `pressure_molecular`); `[output.checkpoint]` (`file`, `every`) |
@@ -162,8 +164,10 @@ platform = "OpenCL"
 precision = "double"
 ```
 
-A run never searches `PATH` for an external program. (On the author's workstation, `orca` on
-`PATH` is the GNOME screen reader, not the quantum-chemistry program.)
+The `[backend]` table is engine behaviour that the spec does not describe yet (ADR 0018), like
+the restart records in the trajectory. A run never searches `PATH` for an external program. (On
+the author's workstation, `orca` on `PATH` is the GNOME screen reader, not the quantum-chemistry
+program.)
 
 ## Trajectory (H5MD 1.1 profile)
 
@@ -181,7 +185,7 @@ MDAnalysis. They are self-contained: they carry a copy of `system.json`.
   potential_energy, kinetic_energy, conserved_energy, temperature,
   pressure, pressure_tensor, volume, energy_terms/<name>, provider/<name>
 /parameters/ucmd           spec_version, engine_version, engine_git_hash, system_sha256,
-                           system_json, run_config_toml, restarts/NNN
+                           system_json, run_config_toml, restarts/NNN (engine, not yet in the spec)
 ```
 
 Every `value` and `time` dataset has a `unit` attribute. Values are float64 by default (float32 on

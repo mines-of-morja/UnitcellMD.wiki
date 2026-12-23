@@ -71,8 +71,9 @@ All repositories are public and licensed under Apache-2.0.
 - **Science:** the fixed-charge control model M1 gets the density of the Gruber electrolyte right
   to 0.1 %. Its viscosity is 2.5× too high and its conductivity half the measured value at 25 °C,
   and neat EMC is already too cohesive. An independent OpenMM run rules out the engine as the
-  cause. The polarizable model (stages R0 → R1) and quantum-chemistry checks of the pair energies
-  are under way ([Science programme](Science-Programme#where-the-models-stand)).
+  cause. Against SAPT2+ quantum chemistry, M1 overbinds EMC–EMC contact pairs by 7–15 %. The
+  polarizable model (stages R0 → R1) and the DMC and EC pair checks are under way
+  ([Science programme](Science-Programme#where-the-models-stand)).
 
 Live progress is in [`docs/STATUS.md`](https://github.com/mines-of-morja/UnitcellMD/blob/main/docs/STATUS.md)
 and the roadmap in [`PLAN.md`](https://github.com/mines-of-morja/UnitcellMD/blob/main/PLAN.md).
@@ -99,9 +100,10 @@ UnitcellMD succeeds the author's MSc code
 [NeNePo_builder](https://github.com/PyProgMo/NeNePo_builder), an on-the-fly Ag₄ dynamics code for
 NeNePo (negative–neutral–positive) pump–probe spectroscopy. That code was a Python velocity Verlet
 with Gaussian and ORCA adapters. UnitcellMD ports its behaviour, not its code: the
-integrator, the Wigner sampling of initial conditions and the quantum-chemistry adapters are
-reimplemented from the equations, with tests. A NumPy transcription of the thesis integrator is
-one of the engine's golden tests ([Validation](Validation#the-ladder)).
+integrator is reimplemented from the equations, with tests, and the Wigner sampling of initial
+conditions and the quantum-chemistry adapters are planned the same way (PLAN.md B1b and E3). A
+NumPy transcription of the thesis integrator is one of the engine's golden tests
+([Validation](Validation#the-ladder)).
 
 Development is agent-assisted. Coding agents work task by task under written rules, and the author
 approves every phase at a gate ([Development process](Development-Process)).

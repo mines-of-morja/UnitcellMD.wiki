@@ -11,10 +11,11 @@ For atom groups $`a`$ and $`b`$, $`g_{ab}(r)`$ is the histogram of minimum-image
 density of each frame's volume:
 
 ```math
-g_{ab}(r)=\frac{V}{N_{ab}}\,\frac{\big\langle\#\lbrace(i,j):\ r\le r_{ij}<r+\Delta r\rbrace\big\rangle}{4\pi r^2\Delta r},
+g_{ab}(r)=\frac{\big\langle\#\lbrace(i,j):\ r\le r_{ij}\lt r+\Delta r\rbrace\big\rangle}{\langle N_{ab}/V\rangle\,\tfrac43\pi\big[(r+\Delta r)^3-r^3\big]},
 ```
 
-with $`N_{ab}`$ the number of distinct pairs. The coordination number up to a cutoff $`r_c`$ is
+with $`N_{ab}`$ the number of pairs $`(i,j)`$ with $`i\in a`$, $`j\in b`$, $`i\ne j`$, and
+$`\langle\cdot\rangle`$ the average over frames. The coordination number up to a cutoff $`r_c`$ is
 
 ```math
 n_{ab}(r_c)=4\pi\rho_b\int_0^{r_c}g_{ab}(r)\,r^2\,\mathrm dr ,
@@ -66,10 +67,12 @@ S_{\alpha\beta}(k)=\frac{\langle\rho_\alpha(\mathbf k)\,\rho_\beta(-\mathbf k)\r
 ```
 
 $`k\to0`$ itself is never sampled (the particle number is fixed in the box), so the limit is taken
-from fits of the inverse matrix, $`S^{-1}=A+k^2L`$ (scalar or Ornstein–Zernike matrix form); for
-charged species kept apart, the bare-Coulomb form
-$`S^{-1}=A+k^2L+\mathbf w\mathbf w^\top\kappa^2/(\mathbf w^\top\mathbf w\,k^2)`$ with
-$`\mathbf w=\sqrt{x}\,z`$.
+from fits linear in $`k^2`$, weighted by the number of modes: of each $`1/S_{\alpha\beta}`$ alone
+(scalar form) or of the inverse matrix, $`S^{-1}=C_0+k^2C_2`$ (Ornstein–Zernike matrix form, the
+default). For charged species kept apart, the bare-Coulomb form is
+$`S^{-1}=C_0+k^2C_2+\mathbf w\mathbf w^\top\kappa^2/(\mathbf w^\top\mathbf w\,k^2)`$, with
+$`\mathbf w=\sqrt{x}\,z`$ ($`x`$ the number fractions, $`z`$ the charges) and $`\kappa^2`$ a fitted
+screening constant.
 
 The species are {ions together, solvent 1, solvent 2, …}; cation and anion form one species with
 density $`c_1=2c_e`$. The fluctuation matrix at $`k\to0`$ is
@@ -83,19 +86,21 @@ With $`A=B^{-1}`$, $`\mathbf u=A\mathbf c`$ and $`w=\mathbf c\cdot\mathbf u`$:
 ```
 
 $`\mathrm{TDF}_m`$ is the derivative by molality, TDF by molarity; for one solvent this is Gee et al.
-2011, Eq. 10. By-products are the partial molar volume of the salt and the compressibility.
+2011, Eq. 10. By-products are the partial molar volumes of the salt and of each solvent.
 
 **The solvents are never lumped.** Lumping EC and EMC lets their ratio relax around the ions, which
 is a different derivative and biased low as soon as the ions prefer either solvent (on a toy
 matrix, 0.85 instead of 1.03).
 
-**Validation state.** The binary Lennard-Jones mixture of Cheng 2022 passed; the NaCl/SPC/E target
-was cancelled. No electrolyte target has passed yet, so electrolyte TDFs are reported as
-unvalidated. Runs shorter than a few relaxation times of the slowest density mode are refused.
+**Validation state.** The binary Lennard-Jones mixture of Cheng 2022 passed; it tests the
+normalisation, the $`k\to0`$ fit and the sampling, not the TDF of a non-ideal mixture. The
+NaCl/SPC/E target was cancelled. No electrolyte target has passed yet, so electrolyte TDFs are
+reported as unvalidated. Blocks shorter than five (default) relaxation times of the slowest density
+mode at the smallest $`k`$ are refused.
 
 ## Thermodynamic quantities
 
-**Density** from NPT: $`\rho=M_\mathrm{total}/\langle V\rangle`$.
+**Density** from NPT: $`\rho=\langle M_\mathrm{total}/V\rangle`$, the mean of the per-frame density.
 
 **Enthalpy of vaporization** per mole of molecules, from a liquid run with $`N`$ molecules and a
 gas-phase run of one molecule (non-periodic, thermostatted):
@@ -122,11 +127,13 @@ conductivity) and has no static fluctuation. Water needs several ns to converge.
 
 **Equation of state.** The isothermal compressibility follows from NPT volume fluctuations,
 $`\kappa_T=\langle\delta V^2\rangle/(k_BT\langle V\rangle)`$; the thermal expansion from
-$`\rho(T)`$.
+$`\rho(T)`$. Neither is a function of `ucmd-analysis`; study scripts compute them.
 
 **Conductivity models of Gruber et al. 2026.** Because MD predicts $`c`$, η, ρ and σ at every state
 point, the parameters of the paper's two empirical models can be fitted to simulated numbers and
-compared with the paper's fit to experiment:
+compared with the paper's fit to experiment. Here σ is the conductivity (κ on
+[Transport theory](Transport-Theory#conductivity-and-transference-number)), in the paper's units: σ in
+mS/cm, $`c`$ in mol/L, η in mPa s, ρ in g/cm³, $`K_a`$ in L/mol.
 
 - density-corrected Walden (DCW): $`\log_{10}\sigma=A+\alpha\log_{10}(c/\eta)+\gamma\log_{10}\rho`$;
 - mass action: $`K_a=(1-\alpha_d)/(\alpha_d^2c)`$, $`\sigma=\Lambda_\infty\,c\,\alpha_d\,\eta^{-\alpha_W}`$,
@@ -148,8 +155,8 @@ g_g(\tilde\nu)=\frac{2c\,S_g(\tilde\nu)}{k_BT},\qquad \int_0^\infty g_g(\tilde\n
 ```
 
 the classical degrees-of-freedom count, by equipartition. No mean is subtracted from the velocities:
-an atom's block-mean velocity is its diffusive displacement, and removing it would remove part of
-$`g(\tilde\nu\to0)`$.
+an atom's block-mean velocity is its displacement over the block divided by the block length, and
+removing it would remove part of $`g(\tilde\nu\to0)`$, which carries the self-diffusion.
 
 **Infrared absorption.** The cell dipole of ions in a periodic box is ill-defined, but its time
 derivative, the charge current $`\mathbf J(t)=\sum_aq_a\mathbf v_a`$, is not. With
@@ -163,7 +170,9 @@ autocorrelation):
 ```
 
 and the frequency-dependent conductivity $`\sigma(\tilde\nu)=\beta S_J(\tilde\nu)/(6V)`$, whose
-low-frequency end is the ionic conduction. This classical expression already contains the
+low-frequency end is the ionic conduction. Molecular dipoles that relax more slowly than the
+longest lag add to it there; the output compares $`\sigma(0)`$ with the Green–Kubo κ of the ionic
+currents on the same blocks. This classical expression already contains the
 harmonic quantum correction (Chen et al. 2008), so no extra factor is applied. $`n(\omega)`$ is taken
 constant, so the reported quantity is $`\alpha n`$. For a Drude package the trajectory holds cores
 with charges $`q'`$ only, so its IR is the fixed-charge IR of those charges.

@@ -13,13 +13,14 @@ decided in ADR 0001. They hold for every file, protocol and component.
 | energy | kJ/mol | `_kjmol` |
 | charge | elementary charge e | `_e` |
 | temperature | K | `_K` |
-| pressure | bar in files and logs; kJ mol⁻¹ nm⁻³ internally | `_bar` |
+| pressure | bar in files, configs and logs; kJ mol⁻¹ nm⁻³ internally | `_bar` |
 | angle | degree in files; radian internally | `_deg`, `_rad` |
 | velocity | nm/ps | — |
 | force | kJ mol⁻¹ nm⁻¹ | — |
 | force constants | kJ mol⁻¹ nm⁻² (bonds), kJ mol⁻¹ rad⁻² (angles) | `_kjmol_nm2`, `_kjmol_rad2` |
 | compressibility | bar⁻¹ | `_per_bar` |
 | friction, rate | ps⁻¹ | `_per_ps` |
+| inverse length | nm⁻¹ | `_per_nm` |
 | polarizability volume | nm³ (1 Å³ = 10⁻³ nm³) | `_nm3` |
 
 **Why these units.** Defining the mass unit as g/mol makes the set exactly self-consistent:
@@ -61,6 +62,7 @@ Derived values, for checking implementations:
 | atomic unit of time $`\hbar/E_h`$ | 2.4188843265857193 × 10⁻⁵ ps |
 | 1 eV | 96.48533212331002 kJ/mol |
 | 1 kcal (thermochemical) | 4.184 kJ, exact |
+| 1 Å | 0.1 nm, exact |
 
 ## Geometry
 
@@ -84,7 +86,10 @@ $`H_a=V/\lvert\mathbf b\times\mathbf c\rvert`$ and cyclically.
 
 ### Minimum image
 
-A separation $`\mathbf d`$ is reduced along $`\mathbf c`$, then $`\mathbf b`$, then $`\mathbf a`$:
+The spec prescribes no algorithm; this is the engine's
+([`cell.rs`](https://github.com/mines-of-morja/ucmd-engine/blob/main/crates/ucmd-core/src/cell.rs)).
+A separation $`\mathbf d`$ is reduced along $`\mathbf c`$, then $`\mathbf b`$, then $`\mathbf a`$,
+skipping non-periodic directions:
 
 ```math
 \mathbf d\leftarrow\mathbf d-\mathbf c\,\mathrm{round}(d_z/c_z),\quad
@@ -92,9 +97,9 @@ A separation $`\mathbf d`$ is reduced along $`\mathbf c`$, then $`\mathbf b`$, t
 \mathbf d\leftarrow\mathbf d-\mathbf a\,\mathrm{round}(d_x/a_x).
 ```
 
-This gives the true minimum image whenever that image is shorter than $`\tfrac12\min_kH_k`$.
-Neighbour-list providers therefore require $`r_c+r_\mathrm{skin}\le\tfrac12\min_kH_k`$ and refuse
-the run otherwise.
+This gives the true minimum image whenever that image is shorter than $`\tfrac12\min_kH_k`$, the
+minimum over the periodic directions. Neighbour-list providers therefore require
+$`r_c+r_\mathrm{skin}\le\tfrac12\min_kH_k`$ and refuse the run otherwise.
 
 ### Positions
 

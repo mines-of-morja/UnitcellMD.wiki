@@ -28,11 +28,11 @@
 | **Green–Kubo** | transport coefficients as time integrals of equilibrium current autocorrelations |
 | **H5MD** | an HDF5 layout standard for MD data; the trajectory format |
 | **i-PI** | a socket protocol for exchanging positions and forces between a dynamics server and force clients |
-| **κ (kappa), σ** | ionic conductivity (both symbols are used; σ in the Gruber papers) |
+| **κ (kappa), σ** | ionic conductivity (both symbols are used; σ as in Gruber et al. 2026) |
 | **K_LJ** | OPLS&Pol's per-species-pair scaling of the Lennard-Jones well depth |
 | **L_ij** | Onsager transport coefficient of species i and j |
 | **LigParGen** | web server that generates OPLS-AA parameters with 1.14·CM1A-LBCC charges |
-| **M0, M1** | the fixed-charge OPLS-AA models: M0 all-LigParGen; M1 with EC from Caleman 2012 (the control arm) |
+| **M0, M1** | the fixed-charge OPLS-AA models: M0 with every solvent from LigParGen (ADR 0009); M1 with EC from Caleman 2012 (ADR 0014; the control arm) |
 | **machine profile** | per-machine TOML file with threads, paths, executables and the GPU backend |
 | **molecular pressure** | the pressure conjugate to a scaling of molecular centres of mass; drives the barostat |
 | **NeNePo** | negative–neutral–positive pump–probe spectroscopy; NeNePo_builder is the predecessor code |

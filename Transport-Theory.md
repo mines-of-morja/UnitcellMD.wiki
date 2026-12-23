@@ -48,8 +48,8 @@ recorded. Collective coefficients $`L_{ij}`$ are not corrected.
 
 ## Onsager coefficients
 
-In linear irreversible thermodynamics the molar flux of species $`i`$ responds to the gradients of
-the (electro)chemical potentials of all species,
+In linear irreversible thermodynamics the flux of species $`i`$ (molecules per area and time)
+responds to the gradients of the (electro)chemical potentials per molecule of all species,
 $`\mathbf J_i=\sum_jL_{ij}\,(-\nabla\tilde\mu_j)`$. The Green–Kubo / Einstein theory gives the
 coefficients from equilibrium fluctuations. UnitcellMD uses the Einstein form of Fong et al.
 (*Macromolecules* 53, 9503 (2020)), Eq. 3 of Lehnert 2025, in the barycentric frame:
@@ -64,7 +64,8 @@ in 1/(J m s). The cross MSD of two collective displacements $`A`$ and $`B`$ is e
 $`\tfrac14[\mathrm{MSD}(A+B)-\mathrm{MSD}(A-B)]`$.
 
 **Green–Kubo form** (a check of the implementation, not an independent estimate): with the species
-currents $`\mathbf J_i(t)=\sum_{a\in i}\mathbf v_a(t)`$ in the barycentric frame,
+currents $`\mathbf J_i(t)=\sum_{a\in i}\mathbf v_a(t)`$ in the barycentric frame (summed velocities,
+not the flux above) and the collective displacements $`\Delta\mathbf R_i=\sum_{a\in i}\Delta\mathbf r_a`$,
 
 ```math
 L_{ij}=\frac{1}{3k_BTV}\int_0^\infty\big\langle\mathbf J_i(0)\cdot\mathbf J_j(t)\big\rangle\,\mathrm dt,
@@ -145,7 +146,10 @@ t_+^\mathrm{VOL}=c_0\nu_0\,t_+^\mathrm{SOL}+c_-\nu_- ,
 with $`\omega_0`$ the solvent mass fraction and $`\omega_-`$ the anion's. The first relation is exact
 for the mass-weighted solvent velocity, and it is a test in the code (SOL computed from
 displacements equals it to 10⁻⁹, block by block). Applied to Lehnert's COM fit it reproduces their
-SOL fit (0.3315 against 0.331).
+SOL fit (0.3315 against 0.331). The second treats the solvents as one species, of volume fraction
+$`c_0\nu_0`$, that moves with the mass-weighted solvent velocity, as the code does. For EC and EMC
+this equals the volume-average velocity only if both solvents move together or have the same
+partial specific volume.
 
 **Partial molar volumes** come from a density fit $`\rho(c_e)`$ at fixed $`T`$, with
 $`\rho'=\mathrm d\rho/\mathrm dc_e`$:
@@ -178,12 +182,15 @@ pseudo-species 0, the solvent-frame block is $`L^0=T\,L^M\,T^\top`$ with
 $`T_{ij}=\delta_{ij}+\omega_j/\omega_0`$ for a 1:1 salt. Relative to the volume-average velocity,
 
 ```math
-D_\pm^\mathrm{VOL}=(1-c\,\nu_e)\,D_\pm^\mathrm{SOL},
+D_\pm^\mathrm{VOL}=(1-c_e\nu_e)\,D_\pm^\mathrm{SOL},
 ```
 
-5.7 % at 1 M with $`\nu_e`$ = 56.8 cm³/mol. The thermodynamic factor comes from
-[structure factors](Structure-Thermodynamics-and-Spectra#thermodynamic-factor). Per block, $`D_\pm`$
-uses that block's TDF, so its error and its correlation with $`L`$ are in the standard error.
+with $`c_e`$ the salt concentration in mol/cm³: 5.7 % at 1 M with $`\nu_e`$ = 56.8 cm³/mol. The
+thermodynamic factor comes from
+[structure factors](Structure-Thermodynamics-and-Spectra#thermodynamic-factor). Given one TDF per
+block (as the campaign's state-point analysis `point` passes it; the CLI's `--tdf` takes one value),
+$`D_\pm`$ uses that block's TDF, so its error and its correlation with $`L`$ are in the standard
+error.
 
 ## Stefan–Maxwell diffusivities
 
@@ -234,8 +241,9 @@ has the same correlation integral.
   plateau can be checked.
 - **Errors:** η as mean ± SEM over blocks, each with its own correlation function. Several
   independent runs (6 × 1–2 ns per state point in the campaigns) are averaged.
-- **Validity:** only runs whose molecule-centre temperature passes the check of
-  [Time step and temperature](Time-Step-and-Temperature#protocols-adr-0020) enter the average.
+- **Validity:** the study analysis (V-1) leaves out runs whose molecule-centre temperature fails
+  the check of [Time step and temperature](Time-Step-and-Temperature#protocols-adr-0020);
+  `ucmd-analyze viscosity` itself does not check it.
 
 On the GPU the tensor comes from strain differences of the energy
 ([Pressure and observables](Pressure-and-Observables#pressure-on-the-gpu-adr-0022)). Water's
@@ -248,16 +256,17 @@ Green–Kubo η agrees with the published SPC/Fw value (Wu, Tepper, Voth 2006).
   error, $`s/\sqrt{n_b}`$.
 - **Replicas.** Independent runs with different seeds and packings are combined.
 - **Fit-window sensitivity** is reported where it matters; windows are fixed before the comparison.
-- Errors of external inputs (a viscosity for Yeh–Hummer, $`\nu_e`$, $`\nu_+`$) are reported as separate
-  parts (partial derivative × input error), not added in silently.
+- Errors of the external inputs $`\nu_e`$ and $`\nu_+`$ are reported as separate parts (partial
+  derivative × input error), not added in silently. The error of the viscosity used for Yeh–Hummer
+  is not propagated.
 - Cost: the Onsager cross terms are noisy. A $`t_+`$ to ±10 % needs about 300 ns per state point
   (estimate of 2026-11-28); Lehnert used 3 replicas of 40–160 ns of evaluated production.
 
 ## Validation of the analysis
 
 - Synthetic tests with known answers: for uncorrelated random walkers $`L_{+-}\to0`$ and
-  $`\kappa=\kappa_\mathrm{NE}`$; ballistic and harmonic cases for the MSD.
-- RDF and MSD agree with MDAnalysis's built-ins.
+  $`\kappa=\kappa_\mathrm{NE}`$; the FFT MSD against the direct sum, and the ballistic case.
+- The RDF of an ideal gas is 1, and coordination numbers count the neighbours.
 - Green–Kubo against Einstein for the Onsager coefficients and the full Stefan–Maxwell matrix.
-- The frame algebra: $`t_++t_-=1`$ in every frame; Newman's Problem 12.2(a); the published COM → SOL
-  conversion.
+- The frame algebra: $`t_++t_-=1`$ and the same κ in every frame; the exact $`t_+`$ of species moving
+  at prescribed constant velocities; the published COM → SOL conversion.

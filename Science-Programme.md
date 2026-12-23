@@ -26,7 +26,7 @@ information:
 | thermostat, barostat | Nosé–Hoover, damping 100 fs and 1000 fs |
 | integrator | velocity Verlet, 1 fs |
 | statistics | three independent simulations per state point |
-| Onsager analysis | Fong et al.'s MSD code; Fickian regime by $`\beta(t)\approx1`$ |
+| Onsager analysis | Fong et al.'s MSD code; Fickian regime by $`\beta(t)=d\ln\mathrm{MSD}/d\ln t\approx1`$ |
 
 Particle numbers (500 solvent molecules; doubled at 0.1 M):
 
@@ -41,7 +41,9 @@ Particle numbers (500 solvent molecules; doubled at 0.1 M):
 | 3.0 | 168 | 168 | 168 | 332 | 8 004 |
 
 UnitcellMD reproduces this set-up with open parameters
-([Force-field models](Force-Field-Models#m0-the-working-horse-adr-0009)) and the same protocol. The
+([Force-field models](Force-Field-Models#m0-the-working-horse-adr-0009)) and the same protocol,
+except for the thermostat set-up at 1 fs that ADR 0020 changes
+([Time step and temperature](Time-Step-and-Temperature#protocols-adr-0020)). The
 transport study follows Landesfeind & Gasteiger 2019: one state point end to end first (1 M, 20 °C),
 then a grid subset (0.5, 1, 2 M at −10, 20, 50 °C), then the full grid (0.1–3 M, −10…50 °C) as compute
 allows. One state point costs up to 3 × 170 ns at 1 fs, about 5 × 10⁸ steps of a 7000-atom box with
@@ -59,8 +61,9 @@ the physics is on [Drude polarization](Drude-Polarization).
 ## Step 3: prediction of an unseen electrolyte
 
 **Gruber et al., *J. Electrochem. Soc.* 173, 120518 (2026)** measured LiPF₆ in EC:DMC:EMC
-(30:35:35 vol %) with 1.5 wt % VC over 0.25–3.00 mol/L and −20 to 45 °C: density and viscosity on a
-10 × 17 grid, conductivity on a 10 × 11 grid. The *Gruber campaign* asks what the polarizable model,
+(30:35:35 vol %) with 1.5 wt % VC over 0.25–3.00 mol/L: density and viscosity on a 10 × 17 grid
+(−20 to 60 °C), conductivity on a 10 × 11 grid (−20 to 45 °C). The *Gruber campaign* (−20 to 45 °C)
+asks what the polarizable model,
 built from QM with nothing fitted to this electrolyte, predicts for
 
 | Quantity | Measured for this electrolyte? |
@@ -72,21 +75,24 @@ built from QM with nothing fitted to this electrolyte, predicts for
 | ion-pair fraction and its T dependence | only as Gruber's fitted association constant |
 
 The fixed-charge M1 model runs beside it as the control (set A1: 1 M at −20, −5, 10, 25 and 45 °C,
-three packings, 3 ns NPT, 30 ns NVT and 6 × 1–2 ns Green–Kubo runs per point). Gruber's two empirical
+three packings, 3 ns NPT, 30 ns NVT and 6 × 1–2 ns Green–Kubo runs per point). Of the polarizable
+campaign, only the anchor point (R1, 1 M, 25 °C) is committed; the rest is decided step by step
+after its report. Gruber's two empirical
 conductivity models are targets to compare with, not things to fit
 ([Structure, thermodynamics and spectra](Structure-Thermodynamics-and-Spectra#thermodynamic-quantities)).
 
 ## How results are judged
 
 - **Experiment is the test, never the fit target** (ADR 0027). Transport quantities are never
-  fitted.
+  fitted. The one exception allowed is a declared calibration to neat-solvent ρ and ΔH_vap after
+  a miss of R1 ([Force-field models](Force-Field-Models#ab-initio-first-adr-0027)).
 - **Criteria are fixed before the runs.** Studies commit their plan, predictions and pass rules
   before the results are read, and say so. A contested choice is decided by a *trial*: both options
   run, and a test fixed in advance decides.
 - **Every number has an error bar and a frame.** A t₊ is never quoted without its reference frame,
   a temperature never without the kinetic energy it refers to.
-- **Every reference value is in the literature ledger** with its source, read twice before
-  submission.
+- **Every literature number gets a ledger entry** with its source and the version read; every
+  entry is checked against the version of record before submission.
 - **Systematic bands are stated**, for example the 1 fs time-step band and the thermostat offset
   ([Time step and temperature](Time-Step-and-Temperature)).
 - **Comparisons with Lehnert's model numbers are "agreement", not validation**: their MD carries
@@ -118,11 +124,14 @@ bound of 2.2 ± 0.1 from dielectric spectroscopy.
 ### Diagnosis so far
 
 - **The engine is not the cause.** Neat EMC run again in plain OpenMM with the same model gives
-  $`D_\mathrm{OpenMM}/D_\mathrm{ucmd}`$ = 1.018 ± 0.014.
+  $`D_\mathrm{OpenMM}/D_\mathrm{ucmd}`$ = 1.018 ± 0.014. The check resolves about 3 % and covers
+  neat EMC with a Nosé–Hoover chain; ions, the barostat and the Green–Kubo pressure tensor are not
+  part of it.
 - **The error sits in the linear carbonates,** in the combination of Lennard-Jones and charges.
-  72 % of EMC's cohesion is LJ; in the 1 M scan the Nernst–Einstein conductivity scales as
-  $`\epsilon_\mathrm{EMC}^{-4.0\pm0.6}`$. Other published charges at the same LJ raise the diffusion of
-  EMC and DMC substantially.
+  72 % of EMC's cohesion is LJ; in the 1 M scan the Nernst–Einstein conductivity
+  $`\kappa_\mathrm{NE}`$ scales as $`\epsilon_\mathrm{EMC}^{-4.0\pm0.6}`$, with
+  $`\epsilon_\mathrm{EMC}`$ EMC's LJ well depth. Other published charges at the same LJ raise the
+  diffusion of EMC and DMC substantially.
 - **Pair energies against QM.** Over 12 EMC–EMC contact pairs taken from M1's liquid,
   $`\sum E_\mathrm{M1}/\sum E_\mathrm{SAPT2+/aDZ}`$ = 1.154 ± 0.052: M1 overbinds the pairs by
   7–15 % (SAPT2+/aDZ itself underbinds by up to about 8 %), against 31–35 % in ΔH_vap. DMC and EC
@@ -139,7 +148,7 @@ bound of 2.2 ± 0.1 from dielectric spectroscopy.
 2. The polarizable model: R0 (OPLS&Pol as published) through its reproduction gate, then R1
    (charges, polarizabilities and Li⁺ pair terms from our QM), run on neat EMC and DMC before the
    electrolyte.
-3. The Gruber campaign with R1, M1 as the control.
+3. The Gruber campaign with R1, starting with its anchor point, M1 as the control.
 
 These steps are decided one at a time, with criteria written down first. Nothing in this list fixes
 a parameter.

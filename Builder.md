@@ -2,7 +2,7 @@
 
 The builder prepares molecular liquids and electrolytes as spec-conformant system packages:
 molecules in, packed and parameterized periodic boxes out. It never runs MD. Repository:
-[ucmd-builder](https://github.com/mines-of-morja/ucmd-builder). Language: Python (RDKit, ASE,
+[ucmd-builder](https://github.com/mines-of-morja/ucmd-builder). Language: Python (RDKit,
 Packmol, PySide6 for the GUI).
 
 ## Design
@@ -51,15 +51,14 @@ method = "packmol"
 tolerance_nm = 0.2
 ```
 
-Molecules come from SMILES, the library, or files (XYZ, MOL, SDF, PDB via RDKit; CIF and more via
-ASE). Angles and dihedrals are generated from the bond graph; the canonical atom order is the
-template order.
+Molecules come from SMILES, the library, or files (XYZ, MOL, SDF, PDB via RDKit). Angles and
+dihedrals are generated from the bond graph; the canonical atom order is the template order.
 
 ## Composition calculator
 
 `ucmd-build compose RECIPE` turns a concentration, a solvent ratio, a size and a density into
-molecule counts and a box. Solvent mole fractions follow from mass fractions $`w_s`$ (or volume
-fractions $`\phi_s`$ with densities $`\rho_s`$):
+molecule counts and a box. Solvent mole fractions follow from mass fractions $`w_s`$ and molar
+masses $`M_s`$ (or volume fractions $`\phi_s`$ with densities $`\rho_s`$):
 
 ```math
 x_s=\frac{w_s/M_s}{\sum_{s'}w_{s'}/M_{s'}}\qquad\text{or}\qquad x_s=\frac{\phi_s\rho_s/M_s}{\sum_{s'}\phi_{s'}\rho_{s'}/M_{s'}} .
@@ -80,9 +79,8 @@ atoms, matching Lehnert's Table S1.
 
 ## Packing
 
-- **Packmol** (from its official PyPI wheel), called with a seed and a tolerance; it packs into a
-  box shrunk by the tolerance so that no pair across a periodic boundary is closer than the
-  tolerance.
+- **Packmol** (from its official PyPI wheel), called with a seed and a tolerance in its periodic
+  mode (`pbc`), so that the tolerance also holds for pairs across a periodic boundary.
 - A built-in **random-insertion packer** for tests.
 - A **minimum-distance check under periodic boundaries** after packing. Molecules are exported
   whole (unwrapped).
@@ -98,10 +96,12 @@ atoms, matching Lehnert's Table S1.
 | `opls-pol` | the polarizable OPLS&Pol model as published (Wang & Wu 2026) for EC, EMC, DMC, Li⁺, PF₆⁻; writes Drude sites (spec 0.2.0). Molecules the paper does not cover are refused, and so are species pairs without a printed $`K_\mathrm{LJ}`$ unless the recipe gives one with a reason |
 | `qm-pol` | the QM-recalibrated polarizable parameters (stage R1, in progress) |
 
-Every source passes a test kit (`ucmd_builder.forcefield.testkit.check_source`): net charge equals
-the formal charge (× ζ for scaled ions); every interaction is parameterized; units are converted and
-the canonical order preserved; provenance is complete; the same parameters reach the same package
-through `library` and through `gromacs-top`.
+Every source passes a test kit (`ucmd_builder.forcefield.testkit.check_source`): the canonical
+order is preserved and every atom has a type and a charge; every interaction is parameterized; the
+net charge equals the formal charge (the ζ scaling of ions is a separate step afterwards, recorded
+in the provenance); sanity ranges catch unit mix-ups; every result has a citation; two calls give
+identical results. A separate test checks that the same parameters reach the same package through
+`library` and through `gromacs-top`.
 
 ## Commands
 
@@ -115,6 +115,7 @@ ucmd-build constrain PACKAGE -o OUT            copy with every X–H bond constr
 ucmd-build positions PACKAGE --from SOURCE -o OUT --note WHY [--match names|graph]
                                                copy with the positions and cell of SOURCE
 ucmd-build check PACKAGE                       validate a package (ucmd-spec)
+ucmd-build gui [PATH ...]                      the GUI (needs the `gui` extra; see below)
 ```
 
 `positions` makes start states that a recipe cannot. No engine minimizes a package with Drude

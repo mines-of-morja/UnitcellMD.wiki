@@ -92,7 +92,7 @@ molecule references to 10⁻⁸ per term and with the engine's classic Ewald to 
 ## The OpenMM backend
 
 Production runs of the 7036–13 000-atom electrolyte boxes need hundreds of nanoseconds per state
-point. The CPU reference engine runs about 1.25 ns/day for 7036 atoms on 16 cores, so the
+point. The CPU reference engine runs about 1.24 ns/day for 7036 atoms with 16 threads, so the
 **machine profile** can hand a run to OpenMM on a GPU (ADR 0010, task E3.7). Packages and
 `run.toml` stay unchanged:
 
@@ -121,8 +121,8 @@ What happens on `ucmd run`:
 5. It writes the spec's thermo table and H5MD or XYZ trajectory, and its own checkpoint. Any output
    it cannot write is refused before the run starts.
 6. It writes positions in canonical order. On the GPU, OpenMM's output once exchanged identical
-   molecules; `identity.py` tracks the molecules every 250 steps and undoes it, and an ambiguous
-   match stops the run.
+   molecules; `identity.py` tracks the molecules at least every 250 steps and every 0.025 ps and
+   undoes it, and an ambiguous match stops the run.
 
 Differences from the CPU engine:
 
@@ -130,14 +130,14 @@ Differences from the CPU engine:
 |---|---|---|
 | CSVR thermostat | yes | refused |
 | barostat | C-rescale | Monte Carlo barostat |
-| pressure | atomic, every output | molecular (Monte Carlo barostat's), every `--pressure-every` steps; the full tensor by strain differences on request |
+| pressure | atomic, every output | molecular (Monte Carlo barostat's), every 500 steps (the bridge's `--pressure-every` default, which `ucmd run` does not change); the full tensor by strain differences on request |
 | Coulomb | direct, Ewald, PME order 4–6 | direct, PME order 5 |
 | conserved energy | complete | no heat term for Langevin and no barostat work |
 | precision | double | double; mixed or single only with a thermostat |
 | trajectory | bitwise reproducible | statistically equivalent, reproducible within one pinned software stack |
 
 **Precision tiers (ADR 0012).** On a Radeon VII, OpenCL mixed precision ran 77 ns/day against 34 in
-double for the 7036-atom box; later production runs on the same card reached 108–135 ns/day at 1 fs.
+double for the 7036-atom box; later production runs on the GPU reached 108–135 ns/day at 1 fs (ADR 0020).
 Mixed precision is admitted for
 thermostatted production after a statistical comparison with double on the same stack: NPT averages
 of ρ, U, T and P within 3 combined standard errors, the first RDF peak within 3 combined standard
@@ -180,8 +180,8 @@ compiler, about a minute once; ADR 0004), so no system HDF5 headers are needed.
 
 ## Errors
 
-The engine checks every provider result (length, finiteness, requested quantities). On any failure —
-a provider error, a non-converged constraint, an unreadable package — it writes the emergency
-checkpoint of the last completed step and exits non-zero. A refused configuration
-(`E_UNSUPPORTED`, `E_INCOMPATIBLE`) stops before the first step; it never silently runs something
-else.
+The engine checks every provider result (length, finiteness, requested quantities). On a provider
+error during a run it writes the emergency checkpoint of the last completed step and exits
+non-zero. Other failures during a run (a non-converged constraint, an output that cannot be
+written) also exit non-zero. An unreadable package or a refused configuration (`E_UNSUPPORTED`,
+`E_INCOMPATIBLE`) stops before the first step; it never silently runs something else.

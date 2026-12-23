@@ -4,7 +4,8 @@
 
 Constraints fix distances that belong to a model (rigid water from a GROMACS `[ settles ]`,
 published results computed with constrained bonds) or that a protocol adds (all bonds to H, made
-by `ucmd-build constrain`). Each constraint $`c`$ fixes a distance in the minimum image,
+by `ucmd-build constrain`). Each constraint $`c`$ fixes the distance between atoms $`i`$ and $`j`$ in
+the minimum image, with $`\mathbf r_{ij}=\mathbf r_i-\mathbf r_j`$,
 
 ```math
 \sigma_c=\lvert\mathbf r_{ij}\rvert^2-d_c^2=0 .
@@ -47,13 +48,13 @@ until $`\lvert\mathbf r_{ij}\cdot\mathbf v_{ij}\rvert\le10^{-10}\,d_c\cdot(1\ \m
 
 - Velocity Verlet with NHC or CSVR: `O(½) B(½) A(1) S F B(½) O(½) R`. Thermostat scaling preserves
   $`\mathbf v_{ij}\cdot\mathbf r_{ij}=0`$; the final R handles COM removal and rounding.
-- Langevin BAOAB: S after each A(½), R after O (constrained BAOAB of Leimkuhler & Matthews,
-  *Proc. R. Soc. A* 472, 20160138 (2016)).
+- Langevin BAOAB: S after each A(½), R after O and at the end of the step (constrained BAOAB of
+  Leimkuhler & Matthews, *Proc. R. Soc. A* 472, 20160138 (2016)).
 - Start: the package positions are projected (S) and the generated velocities projected (R). A
   correction above 1 % of a constraint length is an error: the package geometry does not fit its
   constraints.
-- Barostat: molecules with constraints are scaled by their centre of mass, so no constraint is
-  disturbed by a volume move ([Thermostats and barostats](Thermostats-and-Barostats#c-rescale-barostat)).
+- Barostat: every group of atoms connected by bonds or constraints is scaled by its centre of mass,
+  so no constraint is disturbed by a volume move ([Thermostats and barostats](Thermostats-and-Barostats#c-rescale-barostat)).
 - Each constraint removes one degree of freedom from $`N_f`$.
 
 ### Instantaneous constraint forces and the constraint virial
@@ -77,9 +78,10 @@ to the provider virial. (An estimate from the final velocity stage caught only h
 centripetal force in BAOAB: rigid dimers gave 130.8 bar against 98.2 bar exact.)
 
 **Check:** an ideal gas of rigid dimers has $`\langle P\rangle=N_\mathrm{mol}k_BT/V`$ exactly; the
-atomic kinetic pressure alone would give $`2N_\mathrm{mol}k_BT/V`$, and the constraint virial must
-remove the difference. Measured: the molecular pressure at every step to 1.5 × 10⁻¹⁵; Langevin
-$`P=98.25\pm0.23`$ bar against 98.18 bar exact.
+atomic kinetic pressure alone would give $`\tfrac53N_\mathrm{mol}k_BT/V`$ (three translational and two
+rotational degrees of freedom per molecule), and the constraint virial must remove the difference.
+Measured: the atomic pressure with $`\mathsf W_c`$ equals the molecular pressure at every step to
+1.5 × 10⁻¹⁵; Langevin $`P=98.25\pm0.23`$ bar against 98.18 bar exact.
 
 ### Evidence
 

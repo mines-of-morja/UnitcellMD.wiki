@@ -25,7 +25,8 @@ vectors alike:
 W_{ab}=-\left.\frac{\partial U}{\partial\varepsilon_{ab}}\right\rvert_{\boldsymbol\varepsilon=0}.
 ```
 
-For pair forces in a periodic system this is $`\mathsf W=\sum_{i\lt j}\mathbf r_{ij}\otimes\mathbf F_{ij}`$;
+For pair forces in a periodic system this is $`\mathsf W=\sum_{i\lt j}\mathbf r_{ij}\otimes\mathbf F_{ij}`$,
+with $`\mathbf r_{ij}=\mathbf r_i-\mathbf r_j`$ and $`\mathbf F_{ij}`$ the force on $`i`$ due to $`j`$;
 the reciprocal-space parts of Ewald and PME have their own analytic expressions
 ([Electrostatics](Electrostatics)). Every provider is checked against this definition by finite
 differences of the energy under strain. The total virial contains the provider virial and the
@@ -59,7 +60,8 @@ p_\mathrm{mol}=\frac{\mathrm{tr}(2\mathsf K_\mathrm{mol}+\mathsf W_\mathrm{mol})
 
 $`p_\mathrm{mol}`$ is conjugate to a scaling of the group centres, so it is the pressure that drives
 the barostat. In equilibrium and as $`\Delta t\to0`$ it has the same average as $`p`$. Without bonds
-and constraints $`p_\mathrm{mol}=p`$. Column: `pressure_molecular_bar` (spec 0.1.3).
+and constraints $`p_\mathrm{mol}=p`$. Column: `pressure_molecular_bar`, with
+`pressure_molecular = true` in `[output.thermo]` (spec 0.1.3).
 
 ### Why the two differ at a finite time step
 
@@ -81,8 +83,8 @@ offset described on [Time step and temperature](Time-Step-and-Temperature).
 H=K+U+U_\mathrm{bath}+\big[P_0V-W_\mathrm{baro}\big]_\mathrm{NPT},
 ```
 
-with $`U_\mathrm{bath}`$ the Nosé–Hoover chain energy, or minus the accumulated heat of CSVR and
-Langevin. Details on [Thermostats and barostats](Thermostats-and-Barostats#the-conserved-quantity).
+with $`U_\mathrm{bath}`$ the Nosé–Hoover chain energy; for CSVR and Langevin the bath term is minus
+the accumulated heat, $`-\sum\Delta K_\mathrm{O}`$. Details on [Thermostats and barostats](Thermostats-and-Barostats#the-conserved-quantity).
 Reported as `conserved_energy_kjmol`. Its drift, in $`k_BT`$ per ns per degree of freedom, is the
 figure of merit for integration accuracy.
 
@@ -133,9 +135,9 @@ barostat, evaluated every `--pressure-every` steps (`nan` in the other rows).
 
 | Quantity | Estimator |
 |---|---|
-| density | $`\rho=M_\mathrm{total}/\langle V\rangle`$ from NPT |
-| isothermal compressibility | $`\kappa_T=\langle\delta V^2\rangle/(k_BT\langle V\rangle)`$ |
+| density | $`\rho=\langle M_\mathrm{total}/V\rangle`$ from NPT (mean of the per-frame density) |
+| isothermal compressibility | $`\kappa_T=\langle\delta V^2\rangle/(k_BT\langle V\rangle)`$ (computed in study scripts; not an `ucmd-analyze` command) |
 | enthalpy of vaporization | $`\Delta H_\mathrm{vap}=\langle U_\mathrm{gas}\rangle-\langle U_\mathrm{liq}\rangle/N+RT`$ |
-| static dielectric constant | $`\varepsilon=1+(\langle M^2\rangle-\langle M\rangle^2)/(3\varepsilon_0\langle V\rangle k_BT)`$ |
+| static dielectric constant | $`\varepsilon=1+(\langle M^2\rangle-\langle\mathbf M\rangle^2)/(3\varepsilon_0\langle V\rangle k_BT)`$ |
 
 Details: [Structure, thermodynamics and spectra](Structure-Thermodynamics-and-Spectra).

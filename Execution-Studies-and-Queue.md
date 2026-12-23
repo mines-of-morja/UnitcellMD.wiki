@@ -41,7 +41,7 @@ Rules:
    (`tools/study/run_complete.py`): exit 0 complete, 3 stopped at the time limit, 1 failed.
 
 ```sh
-python3 tools/study/ucmd_study.py plan|run|status studies/<study>
+python3 tools/study/ucmd_study.py plan|run|status|stop studies/<study>
 ```
 
 ## The job queue
@@ -52,16 +52,19 @@ so that two jobs never meet on one GPU and the author sees the whole plan on a d
 (http://127.0.0.1:8765 on the server).
 
 - **Nouns.** A *job* is one unit of work (a study's runs, or a command). A *resource* is something
-  that can do a job (`gpu-hip-mixed`, `gpu-hip-double`, `gpu-hip-double-pol`, `cpu`, `cpu-light`). A
-  *node* is a machine that has resources. A job needs a resource *kind*, never a host.
+  that can do a job (a GPU, a CPU). A *node* is a machine that has resources. A job needs a resource
+  *kind*, given as a tag (`gpu-hip-mixed`, `gpu-hip-double`, `gpu-hip-mixed-pol`,
+  `gpu-hip-double-pol`, `cpu`, `cpu-light`), never a host.
 - **Server and workers.** The workstation is the server: it owns the job list, the studies and the
   results. Workers on the LAN pull: they register, send a heartbeat, and ask for the best job whose
-  needs they meet. A worker that disappears loses its job back to *pending*.
-- **A job is data, never a command from the network.** Run jobs are a package, a `run.toml` and an
-  optional checkpoint; the worker runs its own installed `ucmd` with its own machine profile.
-  Command jobs can only be written to the spool on the server machine.
+  needs they meet. A worker without a heartbeat for two minutes loses its job: it goes back to
+  *queued*, and a study job continues from its last checkpoint.
+- **A job is data, never a command from the network.** A study job names a study folder; the
+  worker runs its own clone's study driver on it, with the machine profile and engine its own
+  configuration sets for the resource tag (a worker on another computer mounts the server's
+  `studies/` folder). Command jobs can only be written to the spool on the server machine.
 - **Scheduling:** priorities, `--after` dependencies (a failed predecessor never releases a job),
-  pinned engine builds per resource tag.
+  an engine build and machine profile per resource tag in the worker's configuration.
 - **Failures are triaged, never retried silently:** failed jobs stay on a list until a decision
   (`ok`, `requeue`, `issue`, `close`) is recorded.
 - **Notifications:** each finished job can send a PDF report and an outlook of how long CPU and GPU
@@ -82,13 +85,17 @@ parameters and criteria still need the author.
 ## The GPU worker
 
 The GPU runs OpenMM inside a Docker image built on a ROCm base image
-(`ucmd-openmm:gfx906` for the Radeon VII / MI50 class card). The machine profile of each resource tag
-names the `ucmd-openmm` wrapper, the platform (HIP or OpenCL) and the precision, and pins the engine
-and bridge build that the tag runs. The engine binary always computes the CPU reference single point
-before it hands a run to the container ([Engine](Engine#the-openmm-backend)).
+(`ucmd-openmm:gfx906` for the Radeon VII / MI50 class card). The worker's configuration gives each
+resource tag a machine profile and, optionally, the `ucmd` binary. The profile names the
+`ucmd-openmm` wrapper, the platform (HIP or OpenCL) and the precision; the bridge that runs is the
+source tree next to that wrapper, so it follows the profile, not the `ucmd` binary. The engine
+binary always computes the CPU reference single point before it hands a run to the container
+([Engine](Engine#the-openmm-backend)).
 
 ## Clusters
 
-Cluster use is planned: SLURM executors in `ucmd-launch`, and quantum-chemistry jobs too large for
-the workstation (SAPT2+(3)δMP2/aug-cc-pVTZ dimers at about 48 core-hours each). Nothing in a package
-or `run.toml` changes for a cluster run.
+Cluster use is planned, not built. The SLURM executor of `ucmd-launch` (PLAN.md A2.2) is deferred
+until a cluster account exists. The first cluster work planned is quantum chemistry too large for
+the workstation, run as Slurm job arrays from `tools/qm` (tasks HPC-0 to HPC-6 in `docs/tasks.toml`):
+one EC–EC dimer at SAPT2+(3)δMP2/aug-cc-pVTZ took about 48 core-hours. The dynamics stay on the
+workstation. Nothing in a package or `run.toml` changes for a cluster run.

@@ -29,6 +29,19 @@ thermometer or the molecular centres of mass measure) lies between the two:
 T^*=T_\mathrm{on}+\tfrac23\Delta T_\mathrm{half}=T_\mathrm{half}-\tfrac13\Delta T_\mathrm{half}.
 ```
 
+The factor 2/3 comes from the shadow Hamiltonian of velocity Verlet to order $`\Delta t^2`$,
+
+```math
+\tilde H=H+\Delta t^2\Big[\tfrac1{12}\,\mathbf p\cdot\mathsf M^{-1}\,\nabla\nabla U\,\mathsf M^{-1}\mathbf p-\tfrac1{24}\,\nabla U\cdot\mathsf M^{-1}\nabla U\Big],
+```
+
+with $`\mathsf M`$ the diagonal mass matrix. Sampling its momenta at $`T^*`$ and using
+$`\langle\partial^2U/\partial x_k^2\rangle=\langle(\partial U/\partial x_k)^2\rangle/k_BT^*`$ for every
+coordinate gives $`2\langle K_\mathrm{on}\rangle=N_fk_BT^*-\tfrac{\Delta t^2}{6}\big\langle\sum_i\lvert\mathbf F_i\rvert^2/m_i\big\rangle`$,
+which is the relation above (derivation in the
+[V-3 README](https://github.com/mines-of-morja/UnitcellMD/blob/main/studies/2026-11-28_v3-thermo-consistency/README.md),
+"Why").
+
 A thermostat that holds the on-step kinetic energy at $`T_0`$ (the engine's and the bridge's
 Nosé–Hoover chain) therefore leaves the slow modes at $`T_0+\tfrac23\Delta T_\mathrm{half}`$:
 +3.6 K in the 1 M electrolyte box, +4.0 K in neat EMC and +6.1 K in water at 1 fs. A thermostat
@@ -71,8 +84,11 @@ P_\mathrm{true}=P_0+\rho_\mathrm{mol}k_B\,(T^*-T_0),
 ```
 
 +3.8 bar in the 1 M box and +28 bar in water at 1 fs. The CPU engine's molecular C-rescale uses
-the centre-of-mass kinetic energy, which is at $`T^*`$, so it has no such term. Predicted before the
-results were read, and measured on water (512 SPC/Fw, 1 fs, three seeds):
+the centre-of-mass kinetic energy, which is at $`T^*`$, so it has no such term. A C-rescale on the
+atomic on-step pressure (the CPU engine's earlier barostat) instead holds a true pressure about
+$`N_fk_B\Delta T_\mathrm{half}/(3V)`$ above $`P_0`$, +127 bar in water
+([Pressure and observables](Pressure-and-Observables#why-the-two-differ-at-a-finite-time-step)).
+Predicted before the results were read, and measured on water (512 SPC/Fw, 1 fs, three seeds):
 
 | Comparison | predicted | measured |
 |---|---|---|
@@ -99,7 +115,8 @@ difference.
    - Every production run stores velocities. The molecule-centre temperature $`T_\mathrm{com}`$
      must be within 2 SE or 0.5 K of $`T_0`$, or the run is flagged.
    - The analysis always uses $`T_0`$, never the thermostat target.
-   - Langevin is not used for transport: its friction lowers D by 15–25 % in these tests.
+   - Langevin is not used for transport: D came out 15–25 % lower with it in these tests (friction,
+     perhaps partly the noise of 1 ns runs).
 3. **Drude packages** run with OpenMM's `DrudeNoseHooverIntegrator`, a half-step scheme. Their
    targets are set from a measured $`T_\mathrm{com}`$ at the anchor state, not from the formula.
 

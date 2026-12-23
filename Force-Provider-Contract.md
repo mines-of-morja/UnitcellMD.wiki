@@ -27,11 +27,11 @@ pub struct Capabilities {
 }
 
 pub struct ForceResult {
-    pub energy: f64,                            // kJ/mol
+    pub energy: Option<f64>,                    // kJ/mol; None when not requested
     pub forces: Vec<Vec3>,                      // kJ mol⁻¹ nm⁻¹, canonical order, F = −∂E/∂r
     pub virial: Option<Mat3>,                   // kJ/mol, W = −∂E/∂ε
     pub energy_terms: Vec<(String, f64)>,       // optional; must sum to `energy`
-    pub observables: Vec<(String, Observable)>, // dipole, state energies, charges …
+    pub observables: Vec<Observable>,           // name, unit, value: dipole, state energies …
 }
 
 pub trait ForceProvider: Send {
@@ -56,8 +56,8 @@ pub trait ForceProvider: Send {
 
 - Energy, forces and virial of one evaluation refer to the **same** configuration.
 - Energy terms sum to the energy within 10⁻¹⁰ relative.
-- The engine checks every result (`Guarded`): $`N`$ forces, all values finite, a requested virial
-  present. A failed check is an error, never a silent repair.
+- The engine checks every result (`Guarded`): $`N`$ forces, all values finite, a requested energy
+  and virial present. A failed check is an error, never a silent repair.
 - With Drude particles, positions and forces are in the extended order (atoms, then one Drude
   particle per polarizable atom), length $`N+N_D`$.
 
@@ -82,6 +82,9 @@ An evaluation either succeeds completely or fails with one of six categories:
 | `protocol` | socket closed, malformed message, timeout |
 | `parse` | output missing, wrongly shaped, or stale (belongs to another geometry) |
 
+The engine adds a seventh variant, `Contract`, which `Guarded` raises for a result that breaks the
+output rules.
+
 **Engine policy:** abort the step, write an emergency checkpoint of the last good state, exit
 non-zero. A provider never substitutes zero, stale or default values. These rules come from
 lessons in the predecessor code NeNePo_builder, where a missing QM gradient could silently become
@@ -100,18 +103,23 @@ a stale one.
 
 ## The i-PI socket profile
 
-The engine is the i-PI **server**; the provider process is the **client**, for example
-`ucmd-bridge` or ASE's `SocketClient` wrapping any ASE calculator.
+The engine is the i-PI **server**; the provider process is the **client**, for example ASE's
+`SocketClient` wrapping any ASE calculator. (The spec also names `ucmd-bridge` as a client; the
+`ucmd-bridge` of today is the OpenMM backend and contains no i-PI client.)
 
 - **Transport:** a Unix domain socket (local) or TCP (other nodes). Message headers are 12-byte
   ASCII strings padded with spaces.
-- **Sequence:**
+- **Sequence** (steps 1–4 for every force evaluation):
   1. `STATUS` → client answers `READY` (or `NEEDINIT`, then `INIT`);
   2. `POSDATA`: cell (9 f64), its inverse (9 f64), $`N`$ (i32), positions (3N f64);
   3. `STATUS` → `HAVEDATA`;
-  4. `GETFORCE` → `FORCEREADY`, energy (f64), $`N`$, forces (3N f64), virial (9 f64), length of
-     the extra string (i32), extra string (JSON with `observables`);
+  4. `GETFORCE` → `FORCEREADY`, energy (f64), $`N`$ (i32), forces (3N f64), virial (9 f64), length
+     of the extra string (i32), extra string;
   5. `EXIT` at the end.
+- **Extra string:** empty or a single zero byte (ASE always sends one) means no extras. Anything
+  else must be a JSON object whose members are numbers or arrays of numbers; each member becomes
+  an observable without a unit (ADR 0023). Units and energy terms in the extra string are not
+  defined yet.
 - **Units on the wire:** atomic units. With $`a_0`$ in nm and $`E_hN_A`$ in kJ/mol:
 
 ```math
@@ -135,18 +143,18 @@ Example `run.toml` table:
 [[providers]]
 kind = "i-pi"
 socket = "/tmp/ipi_mycalc"   # ASE: SocketClient(unixsocket="mycalc"); or host and port
-timeout_ms = 600000          # for the connection and for each answer
+timeout_ms = 600000          # default 30000; for the connection and for each answer
 # virial = false             # a client without stress: no pressure, no barostat
 ```
 
 A closed connection, an unexpected answer or a timeout is an error and ends the run with an
 emergency checkpoint. Validation: ASE's Lennard-Jones over the socket reproduces the engine's
-forces to 4 × 10⁻¹³ ([Validation](Validation)).
+forces to 4 × 10⁻¹³ ([Validation](Validation#the-ladder)).
 
 ## Conformance tests
 
 Every provider, in-process or external, passes the engine's provider test kit
-(`ucmd-force/src/testkit.rs`):
+([`crates/ucmd-force/src/testkit.rs`](https://github.com/mines-of-morja/ucmd-engine/blob/main/crates/ucmd-force/src/testkit.rs)):
 
 1. **Finite-difference forces.** Central differences of the energy along every coordinate, with
    the step $`h`$ scanned over $`10^{-3}\dots10^{-7}`$ nm. At the best $`h`$ the largest relative

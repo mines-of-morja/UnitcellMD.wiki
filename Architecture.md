@@ -42,7 +42,7 @@ flowchart LR
 | Component | Where | Language | Owns | Must not |
 |---|---|---|---|---|
 | Spec | `UnitcellMD/spec/` | Markdown, JSON Schema, Python validator `ucmd-spec` | formats, units, provider contract, fixtures | contain component code |
-| Builder | `ucmd-builder` | Python (RDKit, ASE, Packmol, PySide6) | molecules, composition, packing, force-field assignment, initial conditions, GUI | run MD |
+| Builder | `ucmd-builder` | Python (RDKit, Packmol, PySide6) | molecules, composition, packing, force-field assignment, initial conditions, GUI | run MD |
 | Engine | `ucmd-engine` | Rust, plus a Python bridge for OpenMM | state, integrators, thermostats, barostats, constraints, providers, I/O, checkpoints | depend on builder internals; name a force method inside the integrator |
 | Analysis | `ucmd-analysis` | Python (NumPy, h5py) | RDF, MSD, Onsager coefficients, κ, t₊, TDF, η, spectra, error bars | import engine or builder code |
 | Oracle | `UnitcellMD/tools/oracle/` | Python (OpenMM 8.6) | reference energies, forces and trajectories for validation | become a runtime dependency |

@@ -38,7 +38,7 @@ U_\mathrm{Coul}=U_\mathrm{real}+U_\mathrm{rec}+U_\mathrm{self}+U_\mathrm{excl}+U
 **Real space** (normal pairs within $`r_c`$, minimum image):
 
 ```math
-U_\mathrm{real}=k_e\sum_{(i,j)\in\mathcal N,\ r_{ij}<r_c}q_iq_j\,\frac{\mathrm{erfc}(\alpha r_{ij})}{r_{ij}},
+U_\mathrm{real}=k_e\sum_{(i,j)\in\mathcal N,\ r_{ij}\lt r_c}q_iq_j\,\frac{\mathrm{erfc}(\alpha r_{ij})}{r_{ij}},
 \qquad
 \mathbf F_i=k_eq_iq_j\left[\frac{\mathrm{erfc}(\alpha r_{ij})}{r_{ij}}
 +\frac{2\alpha}{\sqrt\pi}e^{-\alpha^2r_{ij}^2}\right]\frac{\mathbf r_{ij}}{r_{ij}^2}.
@@ -75,7 +75,8 @@ OpenMM's rule,
 ```
 
 so that matched comparisons with OpenMM are exact; or set directly with `ewald_alpha_per_nm`.
-The tolerance has the OpenMM/GROMACS meaning. Lehnert's PPPM accuracy of 10⁻⁵ is a relative force
+The tolerance has the OpenMM meaning (GROMACS's `ewald-rtol` is defined differently, by
+$`\mathrm{erfc}(\alpha r_c)=\delta`$). Lehnert's PPPM accuracy of 10⁻⁵ is a relative force
 accuracy, so equal numbers are comparable, not identical.
 
 ## Reciprocal space: classic Ewald
@@ -98,14 +99,14 @@ U_\mathrm{rec}=\frac{2\pi k_e}{V}\sum_{\mathbf k\ne0}\frac{e^{-k^2/4\alpha^2}}{k
 
 where $`U_{\mathbf k}`$ is the summand of $`U_\mathrm{rec}`$ including its prefactor. The default
 range per direction is $`\lvert n_d\rvert\le\lceil2\alpha\sqrt{-\ln\delta}\,H_d/2\pi\rceil`$, with
-$`H_d`$ the perpendicular cell heights. Classic Ewald costs $`O(N^{3/2})`$ at best and serves as the
-reference for PME.
+$`H_d`$ the perpendicular cell heights, unless `ewald_kmax` is given. Classic Ewald costs
+$`O(N^{3/2})`$ at best and serves as the reference for PME.
 
 ## Reciprocal space: smooth particle-mesh Ewald
 
 PME (Essmann et al., *J. Chem. Phys.* 103, 8577 (1995)) interpolates the charges onto a grid of
-$`K_1\times K_2\times K_3`$ points with cardinal B-splines $`M_p`$ of order $`p`$ (default 5, allowed
-4–6), and replaces the structure-factor sums by FFTs. The cost is $`O(N\log N)`$.
+$`K_1\times K_2\times K_3`$ points with cardinal B-splines $`M_p`$ of order $`p`$ (`pme_order`,
+default 5, allowed 4–6), and replaces the structure-factor sums by FFTs. The cost is $`O(N\log N)`$.
 
 **B-splines:**
 
@@ -138,7 +139,7 @@ Where a modulus vanishes (below 10⁻⁷), the mean of its two neighbours is use
 **Forces** are the exact gradient of this discrete energy. With the grid potential
 
 ```math
-\phi(\mathbf g)=\mathrm{Re}\sum_{\mathbf n}\frac{k_e}{\pi V}\,\frac{e^{-\pi^2m^2/\alpha^2}}{m^2}\,B(\mathbf n)\,\hat Q(\mathbf n)\,e^{+2\pi\mathrm i\sum_dn_dg_d/K_d},
+\phi(\mathbf g)=\mathrm{Re}\sum_{\mathbf m\ne0}\frac{k_e}{\pi V}\,\frac{e^{-\pi^2m^2/\alpha^2}}{m^2}\,B(\mathbf n)\,\hat Q(\mathbf n)\,e^{+2\pi\mathrm i\sum_dn_dg_d/K_d},
 ```
 
 ```math
@@ -154,22 +155,24 @@ Where a modulus vanishes (below 10⁻⁷), the mean of its two neighbours is use
 
 **Grid.** Either `pme_grid = [nx, ny, nz]`, or the smallest number with prime factors 2, 3, 5, 7
 that is at least $`\lceil2\alpha h_d/(3\delta^{1/5})\rceil`$, with $`h_d`$ the diagonal elements of
-$`\mathbf h`$ (OpenMM's rule). The grid is fixed at the first evaluation and kept when a barostat
-later changes the cell by a few per cent, as in GROMACS. Any reduced triclinic cell is supported.
+$`\mathbf h`$ (OpenMM's rule). The grid is fixed at the first evaluation and then kept, also when a
+barostat changes the cell (typically by a few per cent), as in GROMACS. Any reduced triclinic cell
+is supported.
 
 **Momentum.** As with any smooth PME, $`\sum_i\mathbf F_i`$ is small but not exactly zero, so
 total momentum is not strictly conserved. Periodic centre-of-mass removal takes care of it.
 
 **Determinism.** The 3-D FFT uses rustfft's scalar planner along each axis (no CPU-specific SIMD
-paths), and charge spreading runs over fixed chunks, so PME results are bit-identical on every
+paths), and the charges are spread plane by plane, each plane adding its atoms in index order, so
+PME results are bit-identical on every
 machine ([Reproducibility](Reproducibility)).
 
 ## Validation
 
 | Test | Result |
 |---|---|
-| NaCl Madelung constant with classic Ewald | 1.747565 to 10⁻⁸ |
-| Total energy independent of the splitting parameter α | to 10⁻⁹ (also with Drude particles) |
+| NaCl Madelung constant with classic Ewald | 1.747564594633, relative error 8.9 × 10⁻¹⁶ (criterion 10⁻⁸) |
+| Coulomb energy independent of the splitting parameter α | to 10⁻⁷ relative; 10⁻⁹ in the test with Drude particles |
 | PME against converged classic Ewald | rms relative force error ≤ 10⁻⁵ at default settings, converging with grid and order |
 | PME against OpenMM PME with matched α, grid and order, 7036-atom electrolyte | energy relative error ≤ 1.6 × 10⁻¹³, forces ≈ 10⁻¹³ |
 | finite-difference forces and strain virial | pass (test kit) |
