@@ -11,6 +11,11 @@ diffusion and viscosity, each reported with an uncertainty.
 > owns the initial system, and the analysis owns the interpretation. Nothing crosses these lines
 > except through the formats and protocols defined in the [specification](Specification).
 
+## AI statement
+
+**The code of UnitcellMD is fully AI-generated.** The results are reviewed by AI and by humans.
+This wiki was also written by AI, from the repositories.
+
 ## What makes it different
 
 - **Forces from anywhere.** The integrator never knows where the forces come from. It could be

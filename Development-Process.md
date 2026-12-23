@@ -1,7 +1,8 @@
 # Development process
 
-UnitcellMD is developed by the author with coding agents. The agents work task by task under
-written rules ([`CLAUDE.md`](https://github.com/mines-of-morja/UnitcellMD/blob/main/CLAUDE.md)), and
+UnitcellMD is developed by the author with coding agents. The code is fully AI-generated; the
+results are reviewed by AI and by humans ([AI statement](Home#ai-statement)). The agents work task
+by task under written rules ([`CLAUDE.md`](https://github.com/mines-of-morja/UnitcellMD/blob/main/CLAUDE.md)), and
 the author approves every phase at a gate. The same rules apply to human contributors
 ([`CONTRIBUTING.md`](https://github.com/mines-of-morja/UnitcellMD/blob/main/CONTRIBUTING.md)).
 
