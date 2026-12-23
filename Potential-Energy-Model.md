@@ -48,7 +48,7 @@ $`\mathbf v=\mathbf r_k-\mathbf r_j`$ and $`\mathbf w=\mathbf u\times\mathbf v`$
 computed with `atan2`, which stays accurate near 0 and π:
 
 ```math
-\theta=\operatorname{atan2}\big(\lvert\mathbf w\rvert,\ \mathbf u\cdot\mathbf v\big),\qquad
+\theta=\mathrm{atan2}\big(\lvert\mathbf w\rvert,\ \mathbf u\cdot\mathbf v\big),\qquad
 U=\tfrac12k_\theta(\theta-\theta_0)^2,
 ```
 
@@ -75,7 +75,7 @@ For four atoms $`i,j,k,l`$:
 ```
 
 ```math
-\varphi=\operatorname{atan2}\big(\lvert\mathbf r_{kj}\rvert\,\mathbf r_{ij}\cdot\mathbf n,\ \ \mathbf m\cdot\mathbf n\big)\in(-\pi,\pi],
+\varphi=\mathrm{atan2}\big(\lvert\mathbf r_{kj}\rvert\,\mathbf r_{ij}\cdot\mathbf n,\ \ \mathbf m\cdot\mathbf n\big)\in(-\pi,\pi],
 ```
 
 with the IUPAC sign convention (trans $`=\pi`$), as in GROMACS and OpenMM.
