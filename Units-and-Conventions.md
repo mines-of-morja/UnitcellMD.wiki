@@ -130,7 +130,7 @@ convention), applied to positions and lattice vectors alike. For an isolated sys
 $`\mathsf W=\sum_i\mathbf r_i\otimes\mathbf F_i`$. With periodic boundaries the pair form is used,
 
 ```math
-\mathsf W=\sum_{i<j}\mathbf r_{ij}\otimes\mathbf F_{ij},\qquad \mathbf r_{ij}=\mathbf r_i-\mathbf r_j ,
+\mathsf W=\sum_{i\lt j}\mathbf r_{ij}\otimes\mathbf F_{ij},\qquad \mathbf r_{ij}=\mathbf r_i-\mathbf r_j ,
 ```
 
 with $`\mathbf F_{ij}`$ the force on $`i`$ due to $`j`$. $`\mathsf W`$ is symmetric for rotation-invariant
